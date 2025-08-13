@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>设备断线提示演示 - 个人示位标APP</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="mobile-dialog.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f2f2f7;
+            color: #1c1c1e;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .ios-header {
+            background-color: rgba(255, 255, 255, 0.85);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+        }
+        .ios-card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        .status-online {
+            color: #34C759;
+        }
+        .status-offline {
+            color: #FF3B30;
+        }
+        .status-low-battery {
+            color: #FF9500;
+        }
+        .sos-button {
+            background: linear-gradient(135deg, #FF3B30, #FF6B6B);
+        }
+        .safe-button {
+            background: linear-gradient(135deg, #007AFF, #5AC8FA);
+        }
+        .message-button {
+            background: linear-gradient(135deg, #5E5CE6, #5856D6);
+            box-shadow: 0 4px 12px rgba(88, 86, 214, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .message-button:active {
+            transform: scale(0.98);
+            box-shadow: 0 2px 8px rgba(88, 86, 214, 0.3);
+        }
+        .history-button {
+            background: linear-gradient(135deg, #F2F2F7, #FFFFFF);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .history-button:active {
+            transform: scale(0.98);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        .bottom-nav {
+            background-color: rgba(255, 255, 255, 0.85);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.1);
+        }
+        
+        .device-icon {
+            background: linear-gradient(135deg, #0080FF, #00B4FF);
+            box-shadow: 0 4px 10px rgba(0, 128, 255, 0.3);
+            transition: all 0.3s ease;
+        }
+        .device-icon.disconnected {
+            background: linear-gradient(135deg, #FF3B30, #FF6B6B);
+            box-shadow: 0 4px 10px rgba(255, 59, 48, 0.3);
+        }
+        .battery-indicator {
+            background: linear-gradient(90deg, #34C759, #30D158);
+            border-radius: 4px;
+            height: 6px;
+            transition: all 0.3s ease;
+        }
+        .battery-indicator.disconnected {
+            background: linear-gradient(90deg, #FF3B30, #FF6B6B);
+        }
+
+        /* 断线动画效果 */
+        .device-disconnected {
+            animation: disconnectPulse 2s infinite;
+        }
+
+        @keyframes disconnectPulse {
+            0%, 100% {
+                background-color: rgba(255, 59, 48, 0.1);
+                border-color: #FF3B30;
+            }
+            50% {
+                background-color: rgba(255, 59, 48, 0.2);
+                border-color: #FF6B6B;
+            }
+        }
+
+        .disconnect-animation {
+            animation: shake 0.5s ease-in-out;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        
+        /* 弹窗样式 */
+        .disconnect-modal {
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        .modal-content {
+            animation: modalSlideIn 0.3s ease-out;
+        }
+        
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        
+        /* 重连动画 */
+        .reconnecting {
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="pb-20">
+    <!-- 状态栏 -->
+    <div class="ios-header fixed top-0 left-0 right-0 z-10 px-4 py-3 flex justify-between items-center">
+        <h1 class="text-xl font-semibold">首页</h1>
+        <div class="flex items-center space-x-4">
+            <button id="simulateDisconnectBtn" class="text-red-500 text-sm px-3 py-1 bg-red-50 rounded-full">
+                模拟断线
+            </button>
+        </div>
+    </div>
+    
+    <!-- 主内容 -->
+    <div class="pt-16 px-4">
+        <!-- 设备状态卡片 -->
+        <div id="deviceCard" class="ios-card p-5 mb-6 overflow-hidden border-2 border-transparent transition-all duration-300">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-lg font-semibold">我的设备</h2>
+                <a href="bluetooth.html" id="deviceActionBtn" class="text-blue-500 px-3 py-1.5 rounded-full bg-blue-50 flex items-center">
+                    <i id="bluetoothIcon" class="fas fa-bluetooth-b mr-1.5 text-blue-600 transition-colors duration-300"></i>
+                    <span id="actionText">切换设备</span>
+                </a>
+            </div>
+
+            <!-- 已连接设备状态 -->
+            <div id="deviceConnected">
+                <div class="flex items-center mb-4">
+                    <div class="w-14 h-14 device-icon rounded-full flex items-center justify-center mr-4" id="deviceIconElement">
+                        <i class="fas fa-satellite text-white text-xl"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="font-medium text-lg" id="deviceName">BD-2023-87654321</h3>
+                        <div class="flex items-center">
+                            <span class="status-online mr-1" id="statusIndicator">●</span>
+                            <span class="text-sm text-gray-600" id="statusText">工作中</span>
+                            <span class="mx-2 text-gray-300">|</span>
+                            <div class="flex items-center flex-1">
+                                <div class="w-16 h-2 bg-gray-200 rounded-full mr-2 overflow-hidden">
+                                    <div class="battery-indicator h-full" id="batteryIndicator" style="width: 85%;"></div>
+                                </div>
+                                <span class="text-sm text-gray-600">电量: <span id="deviceBattery">85</span>%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-blue-50 p-4 rounded-xl">
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="text-center">
+                            <span class="text-sm font-medium">北斗卡状态</span>
+                            <div class="flex items-center justify-center mt-1">
+                                <span class="status-online mr-1" id="cardStatusIndicator">●</span>
+                                <span class="text-sm" id="cardStatusText">已认证</span>
+                            </div>
+                        </div>
+                        <div class="text-center">
+                            <span class="text-sm font-medium">剩余消息</span>
+                            <div class="flex items-center justify-center mt-1">
+                                <i class="fas fa-envelope text-blue-500 mr-1"></i>
+                                <span class="text-sm" id="messageCount">1285条</span>
+                            </div>
+                        </div>
+                        <div class="text-center">
+                            <span class="text-sm font-medium">卫星数量</span>
+                            <div class="flex items-center justify-center mt-1">
+                                <i class="fas fa-satellite text-blue-500 mr-1"></i>
+                                <span class="text-sm" id="satelliteCount">6颗</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 紧急救援功能 -->
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <a href="#" id="sosBtn" class="sos-button rounded-xl p-4 text-white flex flex-col items-center justify-center h-36 relative overflow-hidden transition-opacity duration-300">
+                <div class="absolute inset-0 bg-white opacity-10 rounded-full scale-0 animate-ping" style="animation-duration: 3s; animation-iteration-count: infinite;"></div>
+                <i class="fas fa-exclamation-triangle text-4xl mb-2"></i>
+                <span class="text-lg font-semibold">SOS紧急救援</span>
+                <span class="text-xs opacity-80">发送紧急求救信号</span>
+            </a>
+            <a href="#" id="safeBtn" class="safe-button rounded-xl p-4 text-white flex flex-col items-center justify-center h-36 transition-opacity duration-300">
+                <i class="fas fa-check-circle text-4xl mb-2"></i>
+                <span class="text-lg font-semibold">报平安</span>
+                <span class="text-xs opacity-80">通知联系人您已安全</span>
+            </a>
+        </div>
+
+        <!-- 其他功能 -->
+        <div class="grid grid-cols-2 gap-4">
+            <a href="#" id="newMessageBtn" class="message-button rounded-xl p-4 text-white flex flex-col items-center justify-center h-36 transition-opacity duration-300">
+                <i class="fas fa-comment-alt text-2xl mb-2"></i>
+                <span class="font-medium">新建消息</span>
+                <span class="text-xs opacity-80">发送自定义消息</span>
+            </a>
+            <a href="messages.html" class="history-button rounded-xl p-4 flex flex-col items-center justify-center h-36">
+                <i class="fas fa-history text-2xl mb-2 text-gray-600"></i>
+                <span class="font-medium text-gray-800">历史消息</span>
+                <span class="text-xs text-gray-500">查看已发送的消息</span>
+            </a>
+        </div>
+    </div>
+    
+    <!-- 设备断线弹窗 -->
+    <div id="disconnectModal" class="disconnect-modal fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="modal-content bg-white rounded-2xl p-6 mx-4 max-w-sm w-full">
+            <div class="text-center">
+                <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-exclamation-triangle text-red-500 text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-semibold mb-2">设备连接已断开</h3>
+                <p class="text-gray-600 text-sm mb-6">检测到与个人示位标设备的连接已断开，正在尝试重新连接...</p>
+                
+                <div class="flex items-center justify-center mb-6">
+                    <i id="reconnectIcon" class="fas fa-sync-alt text-blue-500 text-xl reconnecting mr-2"></i>
+                    <span class="text-blue-500 text-sm">重连中...</span>
+                </div>
+                
+                <div class="flex space-x-3">
+                    <button id="manualReconnectBtn" class="flex-1 bg-blue-500 text-white py-3 rounded-xl font-medium">
+                        手动重连
+                    </button>
+                    <button id="dismissBtn" class="flex-1 bg-gray-100 text-gray-700 py-3 rounded-xl font-medium">
+                        稍后处理
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 重连成功提示 -->
+    <div id="reconnectSuccessToast" class="fixed top-20 left-4 right-4 bg-green-500 text-white p-4 rounded-xl flex items-center z-50 hidden">
+        <i class="fas fa-check-circle mr-3"></i>
+        <span>设备重连成功！</span>
+    </div>
+    
+    <!-- 底部导航栏 -->
+    <div class="bottom-nav fixed bottom-0 left-0 right-0 flex justify-around items-center py-2 px-4">
+        <a href="index.html" class="flex flex-col items-center py-1 px-3 text-blue-500">
+            <i class="fas fa-home text-xl"></i>
+            <span class="text-xs mt-1">首页</span>
+        </a>
+        <a href="messages.html" class="flex flex-col items-center py-1 px-3 text-gray-500">
+            <i class="fas fa-comment-alt text-xl"></i>
+            <span class="text-xs mt-1">消息</span>
+        </a>
+        <a href="profile.html" class="flex flex-col items-center py-1 px-3 text-gray-500">
+            <i class="fas fa-user text-xl"></i>
+            <span class="text-xs mt-1">我的</span>
+        </a>
+    </div>
+
+    <script>
+        // 检查登录状态
+        function checkLoginStatus() {
+            const isLoggedIn = localStorage.getItem('userLoggedIn') === 'true';
+            if (!isLoggedIn) {
+                window.location.href = 'splash.html';
+                return false;
+            }
+            return true;
+        }
+
+        // 页面加载时检查登录状态
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!checkLoginStatus()) {
+                return;
+            }
+        });
+
+        // 获取DOM元素
+        const simulateDisconnectBtn = document.getElementById('simulateDisconnectBtn');
+        const deviceCard = document.getElementById('deviceCard');
+        const bluetoothIcon = document.getElementById('bluetoothIcon');
+        const statusText = document.getElementById('statusText');
+        const statusIndicator = document.getElementById('statusIndicator');
+        const deviceIconElement = document.getElementById('deviceIconElement');
+        const batteryIndicator = document.getElementById('batteryIndicator');
+        const cardStatusIndicator = document.getElementById('cardStatusIndicator');
+        const cardStatusText = document.getElementById('cardStatusText');
+        const satelliteCount = document.getElementById('satelliteCount');
+        const disconnectModal = document.getElementById('disconnectModal');
+        const manualReconnectBtn = document.getElementById('manualReconnectBtn');
+        const dismissBtn = document.getElementById('dismissBtn');
+        const reconnectSuccessToast = document.getElementById('reconnectSuccessToast');
+        const sosBtn = document.getElementById('sosBtn');
+        const safeBtn = document.getElementById('safeBtn');
+        const newMessageBtn = document.getElementById('newMessageBtn');
+        
+        let isConnected = true;
+        let reconnectAttempts = 0;
+        let reconnectTimer = null;
+        
+        // 模拟断线
+        function simulateDisconnect() {
+            isConnected = false;
+            reconnectAttempts = 0;
+            
+            // 更新UI状态
+            updateDisconnectedState();
+            
+            // 显示断线弹窗
+            disconnectModal.classList.remove('hidden');
+            
+            // 开始自动重连尝试
+            startAutoReconnect();
+        }
+        
+        // 更新断线状态UI
+        function updateDisconnectedState() {
+            // 添加震动动画
+            deviceIconElement.classList.add('disconnect-animation');
+
+            // 设备卡片变色和动画
+            deviceCard.classList.add('device-disconnected');
+
+            setTimeout(() => {
+                deviceIconElement.classList.remove('disconnect-animation');
+
+                // 设备图标变色
+                deviceIconElement.classList.add('disconnected');
+
+                // 蓝牙图标变色
+                bluetoothIcon.classList.remove('text-blue-600');
+                bluetoothIcon.classList.add('text-red-500');
+
+                // 状态指示器和文本更新
+                statusIndicator.className = 'status-offline mr-1';
+                statusText.textContent = '设备离线';
+
+                // 电池指示器变色
+                batteryIndicator.classList.add('disconnected');
+
+                // 北斗卡状态更新
+                cardStatusIndicator.className = 'status-offline mr-1';
+                cardStatusText.textContent = '连接断开';
+
+                // 卫星数量清零
+                satelliteCount.textContent = '0颗';
+
+                // 禁用功能按钮
+                sosBtn.style.opacity = '0.5';
+                safeBtn.style.opacity = '0.5';
+                newMessageBtn.style.opacity = '0.5';
+                sosBtn.style.pointerEvents = 'none';
+                safeBtn.style.pointerEvents = 'none';
+                newMessageBtn.style.pointerEvents = 'none';
+
+                // 更新模拟按钮
+                simulateDisconnectBtn.textContent = '模拟重连';
+                simulateDisconnectBtn.classList.remove('text-red-500', 'bg-red-50');
+                simulateDisconnectBtn.classList.add('text-green-500', 'bg-green-50');
+            }, 500);
+        }
+        
+        // 更新连接状态UI
+        function updateConnectedState() {
+            // 移除断线样式
+            deviceCard.classList.remove('device-disconnected');
+
+            // 设备图标恢复
+            deviceIconElement.classList.remove('disconnected');
+
+            // 蓝牙图标恢复
+            bluetoothIcon.classList.remove('text-red-500');
+            bluetoothIcon.classList.add('text-blue-600');
+
+            // 状态指示器和文本恢复
+            statusIndicator.className = 'status-online mr-1';
+            statusText.textContent = '工作中';
+
+            // 电池指示器恢复
+            batteryIndicator.classList.remove('disconnected');
+
+            // 北斗卡状态恢复
+            cardStatusIndicator.className = 'status-online mr-1';
+            cardStatusText.textContent = '已认证';
+
+            // 卫星数量恢复
+            satelliteCount.textContent = '6颗';
+
+            // 启用功能按钮
+            sosBtn.style.opacity = '1';
+            safeBtn.style.opacity = '1';
+            newMessageBtn.style.opacity = '1';
+            sosBtn.style.pointerEvents = 'auto';
+            safeBtn.style.pointerEvents = 'auto';
+            newMessageBtn.style.pointerEvents = 'auto';
+
+            // 恢复模拟按钮
+            simulateDisconnectBtn.textContent = '模拟断线';
+            simulateDisconnectBtn.classList.remove('text-green-500', 'bg-green-50');
+            simulateDisconnectBtn.classList.add('text-red-500', 'bg-red-50');
+        }
+        
+        // 开始自动重连
+        function startAutoReconnect() {
+            reconnectTimer = setTimeout(() => {
+                reconnectAttempts++;
+                
+                if (reconnectAttempts <= 3) {
+                    // 模拟重连成功
+                    if (Math.random() > 0.3) { // 70% 成功率
+                        reconnectSuccess();
+                    } else {
+                        // 重连失败，继续尝试
+                        startAutoReconnect();
+                    }
+                } else {
+                    // 重连失败次数过多，停止自动重连
+                    document.querySelector('#reconnectIcon').classList.remove('reconnecting');
+                    document.querySelector('#reconnectIcon').nextElementSibling.textContent = '重连失败，请手动重连';
+                }
+            }, 2000 + reconnectAttempts * 1000); // 递增延迟
+        }
+        
+        // 重连成功
+        function reconnectSuccess() {
+            isConnected = true;
+            
+            // 清除重连定时器
+            if (reconnectTimer) {
+                clearTimeout(reconnectTimer);
+                reconnectTimer = null;
+            }
+            
+            // 隐藏断线弹窗
+            disconnectModal.classList.add('hidden');
+            
+            // 更新UI状态
+            updateConnectedState();
+            
+            // 显示重连成功提示
+            showReconnectSuccessToast();
+        }
+        
+        // 显示重连成功提示
+        function showReconnectSuccessToast() {
+            reconnectSuccessToast.classList.remove('hidden');
+            setTimeout(() => {
+                reconnectSuccessToast.classList.add('hidden');
+            }, 3000);
+        }
+        
+        // 事件监听
+        simulateDisconnectBtn.addEventListener('click', () => {
+            if (isConnected) {
+                simulateDisconnect();
+            } else {
+                reconnectSuccess();
+            }
+        });
+        
+        manualReconnectBtn.addEventListener('click', () => {
+            reconnectSuccess();
+        });
+        
+        dismissBtn.addEventListener('click', () => {
+            disconnectModal.classList.add('hidden');
+            if (reconnectTimer) {
+                clearTimeout(reconnectTimer);
+                reconnectTimer = null;
+            }
+        });
+        
+        // 功能按钮点击事件（断线时提示）
+        [sosBtn, safeBtn, newMessageBtn].forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                if (!isConnected) {
+                    e.preventDefault();
+                                                mobileAlert('设备未连接，请先重新连接设备后再使用此功能');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

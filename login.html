@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - 个人示位标APP</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="mobile-dialog.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f2f2f7;
+            color: #1c1c1e;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .ios-header {
+            background-color: rgba(255, 255, 255, 0.85);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+        }
+        .ios-input {
+            background-color: rgba(142, 142, 147, 0.12);
+            border-radius: 10px;
+        }
+        .ios-button {
+            background-color: #007AFF;
+            border-radius: 12px;
+        }
+        .ios-button:disabled {
+            background-color: #007AFF;
+            opacity: 0.5;
+        }
+        .ios-card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        .bottom-nav {
+            background-color: rgba(255, 255, 255, 0.85);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col">
+    <!-- 状态栏 -->
+    <div class="ios-header fixed top-0 left-0 right-0 z-10 px-4 py-3 flex justify-between items-center">
+        <h1 class="text-xl font-semibold">登录</h1>
+        <div></div>
+    </div>
+    
+    <!-- 主内容 -->
+    <div class="flex-1 pt-16 px-4 flex flex-col justify-center">
+        <div class="mb-10 text-center">
+            <div class="w-24 h-24 bg-blue-500 rounded-2xl mx-auto mb-4 flex items-center justify-center">
+                <i class="fas fa-satellite text-white text-4xl"></i>
+            </div>
+            <h2 class="text-2xl font-bold">个人示位标</h2>
+            <p class="text-gray-500 mt-1">安全可靠的救援助手</p>
+        </div>
+        
+        <div class="ios-card p-5 mb-6">
+            <form id="loginForm">
+                <!-- 手机号输入 -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">手机号</label>
+                    <div class="ios-input flex items-center px-3 py-3">
+                        <span class="text-gray-500 mr-2">+86</span>
+                        <input type="tel" id="phone" class="flex-1 bg-transparent focus:outline-none" placeholder="请输入手机号" maxlength="11" pattern="[0-9]{11}" required>
+                    </div>
+                </div>
+                
+                <!-- 图片验证码 -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">图片验证码</label>
+                    <div class="flex">
+                        <div class="ios-input flex items-center px-3 py-3 flex-1 mr-2">
+                            <input type="text" id="captcha" class="flex-1 bg-transparent focus:outline-none" placeholder="请输入图片验证码" maxlength="4" required>
+                        </div>
+                        <div class="w-28 h-12 bg-gray-200 rounded-lg flex items-center justify-center">
+                            <span class="text-gray-600 font-mono">ABCD</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 短信验证码 -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">短信验证码</label>
+                    <div class="flex">
+                        <div class="ios-input flex items-center px-3 py-3 flex-1 mr-2">
+                            <input type="text" id="smsCode" class="flex-1 bg-transparent focus:outline-none" placeholder="请输入短信验证码" maxlength="6" required>
+                        </div>
+                        <button type="button" id="sendSmsBtn" class="w-28 text-blue-500 font-medium">获取验证码</button>
+                    </div>
+                </div>
+                
+                <!-- 协议同意 -->
+                <div class="flex items-center mb-6">
+                    <input type="checkbox" id="agreement" class="w-4 h-4 rounded text-blue-500 mr-2" required>
+                    <label for="agreement" class="text-sm text-gray-600">
+                        我已阅读并同意 <a href="#" class="text-blue-500">《用户协议》</a>和<a href="#" class="text-blue-500">《隐私政策》</a>
+                    </label>
+                </div>
+                
+                <!-- 登录按钮 -->
+                <button type="submit" class="ios-button w-full py-3 text-white font-medium" disabled>立即注册/登录</button>
+                
+                <!-- 一键登录 -->
+                <div class="mt-4 text-center">
+                    <button type="button" id="quickLoginBtn" class="text-blue-500 font-medium">一键登录</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 手机号输入监听
+        const phoneInput = document.getElementById('phone');
+        const captchaInput = document.getElementById('captcha');
+        const smsCodeInput = document.getElementById('smsCode');
+        const agreementCheckbox = document.getElementById('agreement');
+        const loginButton = document.querySelector('button[type="submit"]');
+        const sendSmsBtn = document.getElementById('sendSmsBtn');
+        const quickLoginBtn = document.getElementById('quickLoginBtn');
+        
+        // 验证表单并启用登录按钮
+        function validateForm() {
+            if (phoneInput.value.length === 11 && 
+                captchaInput.value.length === 4 && 
+                smsCodeInput.value.length === 6 && 
+                agreementCheckbox.checked) {
+                loginButton.disabled = false;
+            } else {
+                loginButton.disabled = true;
+            }
+        }
+        
+        // 添加输入监听
+        phoneInput.addEventListener('input', validateForm);
+        captchaInput.addEventListener('input', validateForm);
+        smsCodeInput.addEventListener('input', validateForm);
+        agreementCheckbox.addEventListener('change', validateForm);
+        
+        // 发送短信验证码
+        let countdown = 60;
+        let timer = null;
+        
+        sendSmsBtn.addEventListener('click', function() {
+            if (phoneInput.value.length !== 11) {
+                mobileAlert('请输入正确的手机号');
+                return;
+            }
+            
+            if (captchaInput.value.length !== 4) {
+                mobileAlert('请输入图片验证码');
+                return;
+            }
+            
+            // 开始倒计时
+            sendSmsBtn.disabled = true;
+            sendSmsBtn.textContent = `${countdown}秒后重试`;
+            
+            timer = setInterval(() => {
+                countdown--;
+                sendSmsBtn.textContent = `${countdown}秒后重试`;
+                
+                if (countdown === 0) {
+                    clearInterval(timer);
+                    sendSmsBtn.disabled = false;
+                    sendSmsBtn.textContent = '获取验证码';
+                    countdown = 60;
+                }
+            }, 1000);
+            
+            mobileAlert('验证码已发送至您的手机');
+        });
+        
+        // 表单提交
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            // 设置登录状态
+            localStorage.setItem('userLoggedIn', 'true');
+            window.location.href = 'index.html';
+        });
+
+        // 一键登录
+        quickLoginBtn.addEventListener('click', function() {
+            // 设置登录状态
+            localStorage.setItem('userLoggedIn', 'true');
+            window.location.href = 'index.html';
+        });
+    </script>
+</body>
+</html> 

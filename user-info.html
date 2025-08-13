@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人信息 - 个人示位标APP</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="mobile-dialog.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f2f2f7;
+            color: #1c1c1e;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .ios-header {
+            background-color: rgba(255, 255, 255, 0.85);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+        }
+        .ios-card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        .info-item {
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        .info-item:last-child {
+            border-bottom: none;
+        }
+        .bottom-nav {
+            background-color: rgba(255, 255, 255, 0.85);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.1);
+        }
+        /* 头像相关样式 */
+        #avatarContainer {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+        #avatarContainer:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+        #changeAvatarBtn {
+            transition: all 0.3s ease;
+            padding: 6px 12px;
+            border-radius: 15px;
+        }
+        #changeAvatarBtn:hover {
+            background-color: rgba(59, 130, 246, 0.1);
+        }
+        #changeAvatarBtn:active {
+            transform: scale(0.95);
+        }
+        .avatar-loading {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: rgba(255, 255, 255, 0.7);
+            z-index: 2;
+        }
+        .avatar-loading-spinner {
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(59, 130, 246, 0.3);
+            border-radius: 50%;
+            border-top-color: #3b82f6;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* 头像选择弹窗样式 */
+        #avatarSelectModal {
+            backdrop-filter: blur(4px);
+        }
+
+        #avatarSelectSheet {
+            box-shadow: 0 -10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 头像预览弹窗样式 */
+        #avatarPreviewModal {
+            backdrop-filter: blur(4px);
+        }
+
+        /* 按钮悬停效果 */
+        #selectFromGallery:active {
+            background-color: #dbeafe;
+            transform: scale(0.98);
+        }
+
+        #takePhoto:active {
+            background-color: #dcfce7;
+            transform: scale(0.98);
+        }
+
+        #cancelAvatarSelect:active {
+            background-color: #f3f4f6;
+            transform: scale(0.98);
+        }
+
+        /* 头像容器悬停效果 */
+        #avatarContainer:hover .absolute {
+            opacity: 1;
+        }
+
+        /* 预览图片样式 */
+        #previewImage {
+            border: 3px solid #e5e7eb;
+            transition: all 0.3s ease;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 640px) {
+            #avatarPreviewModal .absolute {
+                inset: 1rem;
+            }
+
+            .w-48.h-48 {
+                width: 12rem;
+                height: 12rem;
+            }
+        }
+    </style>
+</head>
+<body class="pb-20">
+    <!-- 状态栏 -->
+    <div class="ios-header fixed top-0 left-0 right-0 z-10 px-4 py-3 flex justify-between items-center">
+        <div class="flex items-center">
+            <a href="profile.html" class="text-blue-500 mr-2">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+            <h1 class="text-xl font-semibold">个人信息</h1>
+        </div>
+        <button id="saveBtn" class="text-blue-500 font-medium">保存</button>
+    </div>
+    
+    <!-- 主内容 -->
+    <div class="pt-16 px-4">
+        <!-- 头像 -->
+        <div class="ios-card p-5 mb-6">
+            <div class="flex flex-col items-center">
+                <div class="w-24 h-24 bg-gray-200 rounded-full overflow-hidden mb-4 relative cursor-pointer" id="avatarContainer">
+                    <img src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8dXNlcnxlbnwwfHwwfHx8MA%3D%3D&auto=format&fit=crop&w=120&q=60" alt="用户头像" class="w-full h-full object-cover" id="userAvatar">
+                    <div class="absolute inset-0 bg-black bg-opacity-30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
+                        <i class="fas fa-camera text-white text-xl"></i>
+                    </div>
+                </div>
+                <!-- 隐藏的文件输入 -->
+                <input type="file" id="avatarInput" accept="image/*" class="hidden">
+                <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden">
+                <button class="text-blue-500 text-sm" id="changeAvatarBtn">更换头像</button>
+            </div>
+        </div>
+
+        <!-- 头像选择菜单弹窗 -->
+        <div id="avatarSelectModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+            <div class="absolute bottom-0 left-0 right-0 bg-white rounded-t-3xl p-6 transform translate-y-full transition-transform duration-300" id="avatarSelectSheet">
+                <div class="w-12 h-1 bg-gray-300 rounded-full mx-auto mb-6"></div>
+                <h3 class="text-lg font-semibold text-center mb-6">选择头像</h3>
+
+                <div class="space-y-4">
+                    <button class="w-full flex items-center justify-center py-4 bg-blue-50 text-blue-600 rounded-xl font-medium" id="selectFromGallery">
+                        <i class="fas fa-images mr-3 text-xl"></i>
+                        从相册选择
+                    </button>
+
+                    <button class="w-full flex items-center justify-center py-4 bg-green-50 text-green-600 rounded-xl font-medium" id="takePhoto">
+                        <i class="fas fa-camera mr-3 text-xl"></i>
+                        拍照
+                    </button>
+
+                    <button class="w-full flex items-center justify-center py-4 bg-gray-50 text-gray-600 rounded-xl font-medium" id="cancelAvatarSelect">
+                        <i class="fas fa-times mr-3 text-xl"></i>
+                        取消
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 图片预览确认弹窗 -->
+        <div id="avatarPreviewModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+            <div class="absolute inset-4 bg-white rounded-2xl p-6 flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold">预览头像</h3>
+                    <button id="closePreview" class="text-gray-500 text-xl">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <div class="flex-1 flex items-center justify-center">
+                    <div class="w-48 h-48 bg-gray-200 rounded-full overflow-hidden">
+                        <img id="previewImage" src="" alt="预览图片" class="w-full h-full object-cover">
+                    </div>
+                </div>
+
+                <div class="flex space-x-4 mt-6">
+                    <button id="cancelPreview" class="flex-1 py-3 bg-gray-100 text-gray-700 rounded-xl font-medium">
+                        重新选择
+                    </button>
+                    <button id="confirmAvatar" class="flex-1 py-3 bg-blue-500 text-white rounded-xl font-medium">
+                        确认使用
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 基本信息 -->
+        <div class="ios-card mb-6">
+            <div class="info-item p-4">
+                <label class="block text-sm text-gray-500 mb-1">姓名</label>
+                <input type="text" class="w-full focus:outline-none text-base" value="张航" title="姓名">
+            </div>
+            <div class="info-item p-4">
+                <label class="block text-sm text-gray-500 mb-1">性别</label>
+                <div class="flex space-x-4">
+                    <label class="flex items-center">
+                        <input type="radio" name="gender" class="form-radio h-4 w-4 text-blue-500" checked title="男">
+                        <span class="ml-2">男</span>
+                    </label>
+                    <label class="flex items-center">
+                        <input type="radio" name="gender" class="form-radio h-4 w-4 text-blue-500" title="女">
+                        <span class="ml-2">女</span>
+                    </label>
+                </div>
+            </div>
+            <div class="info-item p-4">
+                <label class="block text-sm text-gray-500 mb-1">生日</label>
+                <input type="date" class="w-full focus:outline-none text-base" value="1990-01-01" title="生日">
+            </div>
+            <div class="p-4">
+                <label class="block text-sm text-gray-500 mb-1">手机号</label>
+                <div class="flex justify-between items-center">
+                    <span>138****8000</span>
+                    <button class="text-blue-500 text-sm">修改</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 紧急信息 -->
+        <div class="ios-card mb-6">
+            <div class="info-item p-4">
+                <div class="flex justify-between items-center">
+                    <label class="block text-base font-medium">SOS紧急信息</label>
+                    <span class="text-xs text-gray-500">救援时可能用到的重要信息</span>
+                </div>
+            </div>
+            <div class="p-4">
+                <label class="block text-sm text-gray-500 mb-1">健康信息</label>
+                <textarea class="w-full focus:outline-none text-base resize-none" rows="3" placeholder="填写血型、过敏史、慢性病等信息">血型: O型，无药物过敏史，无慢性病</textarea>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 底部导航栏 -->
+    <div class="bottom-nav fixed bottom-0 left-0 right-0 flex justify-around items-center py-2 px-4">
+        <a href="index.html" class="flex flex-col items-center py-1 px-3 text-gray-500">
+            <i class="fas fa-home text-xl"></i>
+            <span class="text-xs mt-1">首页</span>
+        </a>
+        <a href="messages.html" class="flex flex-col items-center py-1 px-3 text-gray-500">
+            <i class="fas fa-comment-alt text-xl"></i>
+            <span class="text-xs mt-1">消息</span>
+        </a>
+        <a href="profile.html" class="flex flex-col items-center py-1 px-3 text-blue-500">
+            <i class="fas fa-user text-xl"></i>
+            <span class="text-xs mt-1">我的</span>
+        </a>
+    </div>
+
+    <script>
+        /**
+         * 压缩图片函数
+         * @param {File} file - 图片文件
+         * @param {Function} callback - 回调函数，参数为压缩后的图片DataURL
+         */
+        function compressImage(file, callback) {
+            const maxWidth = 500;  // 最大宽度
+            const maxHeight = 500; // 最大高度
+            const quality = 0.8;   // 图片质量（0-1）
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    // 计算缩放比例
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > maxWidth) {
+                            height *= maxWidth / width;
+                            width = maxWidth;
+                        }
+                    } else {
+                        if (height > maxHeight) {
+                            width *= maxHeight / height;
+                            height = maxHeight;
+                        }
+                    }
+
+                    // 创建canvas并绘制图片
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // 转换为DataURL并回调
+                    const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                    callback(dataUrl);
+                };
+                img.src = e.target.result;
+            };
+
+            // 模拟处理延迟
+            setTimeout(() => {
+                reader.readAsDataURL(file);
+            }, 500);
+        }
+
+        // 显示头像加载状态
+        function showAvatarLoading() {
+            const avatarContainer = document.getElementById('avatarContainer');
+            const loadingDiv = document.createElement('div');
+            loadingDiv.id = 'avatarLoading';
+            loadingDiv.className = 'absolute inset-0 bg-white bg-opacity-90 flex items-center justify-center';
+            loadingDiv.innerHTML = `
+                <div class="text-center">
+                    <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto mb-2"></div>
+                    <div class="text-sm text-gray-600">处理中...</div>
+                </div>
+            `;
+            avatarContainer.appendChild(loadingDiv);
+        }
+
+        // 隐藏头像加载状态
+        function hideAvatarLoading() {
+            const loadingDiv = document.getElementById('avatarLoading');
+            if (loadingDiv) {
+                loadingDiv.remove();
+            }
+        }
+
+        // 同步头像到其他页面
+        function syncAvatarToOtherPages(avatarDataUrl) {
+            // 更新profile.html中的头像
+            try {
+                // 如果当前页面有其他头像元素，也一起更新
+                const profileAvatar = document.getElementById('profileAvatar');
+                if (profileAvatar) {
+                    profileAvatar.src = avatarDataUrl;
+                }
+
+                // 触发自定义事件，通知其他页面头像已更新
+                window.dispatchEvent(new CustomEvent('avatarUpdated', {
+                    detail: { avatarUrl: avatarDataUrl }
+                }));
+
+                console.log('头像已同步到其他页面');
+            } catch (error) {
+                console.warn('头像同步失败:', error);
+            }
+        }
+        
+        // 保存按钮点击事件
+        document.getElementById('saveBtn').addEventListener('click', function() {
+            mobileAlert('个人信息已保存').then(() => {
+            window.location.href = 'profile.html';
+            });
+        });
+        
+        // 头像选择相关变量
+        let selectedImageFile = null;
+        let selectedImageDataUrl = null;
+
+        // 更换头像按钮点击事件
+        document.getElementById('changeAvatarBtn').addEventListener('click', function() {
+            showAvatarSelectModal();
+        });
+
+        // 点击头像容器也能触发选择菜单
+        document.getElementById('avatarContainer').addEventListener('click', function() {
+            showAvatarSelectModal();
+        });
+
+        // 显示头像选择菜单
+        function showAvatarSelectModal() {
+            const modal = document.getElementById('avatarSelectModal');
+            const sheet = document.getElementById('avatarSelectSheet');
+
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                sheet.style.transform = 'translateY(0)';
+            }, 10);
+        }
+
+        // 隐藏头像选择菜单
+        function hideAvatarSelectModal() {
+            const modal = document.getElementById('avatarSelectModal');
+            const sheet = document.getElementById('avatarSelectSheet');
+
+            sheet.style.transform = 'translateY(100%)';
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // 从相册选择
+        document.getElementById('selectFromGallery').addEventListener('click', function() {
+            hideAvatarSelectModal();
+            setTimeout(() => {
+                document.getElementById('avatarInput').click();
+            }, 300);
+        });
+
+        // 拍照
+        document.getElementById('takePhoto').addEventListener('click', function() {
+            hideAvatarSelectModal();
+            setTimeout(() => {
+                checkCameraPermissionAndTakePhoto();
+            }, 300);
+        });
+
+        // 检查相机权限并拍照
+        async function checkCameraPermissionAndTakePhoto() {
+            try {
+                // 检查是否支持相机API
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    mobileAlert('您的设备不支持相机功能，请选择从相册上传');
+                    return;
+                }
+
+                // 尝试获取相机权限
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: 'user' } // 优先使用前置摄像头
+                });
+
+                // 如果成功获取权限，立即停止流并触发文件选择
+                stream.getTracks().forEach(track => track.stop());
+                document.getElementById('cameraInput').click();
+
+            } catch (error) {
+                console.warn('相机权限获取失败:', error);
+                handleCameraPermissionDenied(error);
+            }
+        }
+
+        // 处理相机权限被拒绝的情况
+        function handleCameraPermissionDenied(error) {
+            let message = '无法访问相机';
+            let suggestion = '请在浏览器设置中允许相机权限，或选择从相册上传图片';
+
+            if (error.name === 'NotAllowedError') {
+                message = '相机权限被拒绝';
+            } else if (error.name === 'NotFoundError') {
+                message = '未找到相机设备';
+                suggestion = '请确保设备有可用的相机，或选择从相册上传图片';
+            } else if (error.name === 'NotSupportedError') {
+                message = '浏览器不支持相机功能';
+                suggestion = '请使用支持相机的浏览器，或选择从相册上传图片';
+            }
+
+            mobileConfirm(`${message}。${suggestion}`, '权限提示').then((result) => {
+                if (result) {
+                    // 用户点击确定，提供替代方案
+                    showAvatarSelectModal();
+                }
+            });
+        }
+
+        // 检查文件访问权限
+        function checkFileAccessPermission() {
+            // 现代浏览器通常不需要特殊权限访问文件选择器
+            // 但我们可以提供一些用户友好的提示
+            try {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = 'image/*';
+
+                // 测试是否可以创建文件输入
+                return true;
+            } catch (error) {
+                console.warn('文件访问检查失败:', error);
+                return false;
+            }
+        }
+
+        // 取消选择
+        document.getElementById('cancelAvatarSelect').addEventListener('click', function() {
+            hideAvatarSelectModal();
+        });
+
+        // 点击遮罩关闭菜单
+        document.getElementById('avatarSelectModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                hideAvatarSelectModal();
+            }
+        });
+        
+        // 处理图片选择（相册和拍照共用）
+        function handleImageSelection(file) {
+            if (!file) {
+                console.warn('没有选择文件');
+                return;
+            }
+
+            // 检查文件类型
+            if (!file.type.match('image.*')) {
+                mobileAlert('请选择图片文件', '文件类型错误');
+                return;
+            }
+
+            // 支持的图片格式
+            const supportedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
+            if (!supportedTypes.includes(file.type.toLowerCase())) {
+                mobileAlert('支持的图片格式：JPG、PNG、GIF、WebP', '格式不支持');
+                return;
+            }
+
+            // 文件大小限制（5MB）
+            if (file.size > 5 * 1024 * 1024) {
+                const sizeMB = (file.size / (1024 * 1024)).toFixed(1);
+                mobileAlert(`图片大小为${sizeMB}MB，请选择小于5MB的图片`, '文件过大');
+                return;
+            }
+
+            selectedImageFile = file;
+
+            // 显示加载提示
+            showImageLoadingToast();
+
+            // 显示预览
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                selectedImageDataUrl = e.target.result;
+                hideImageLoadingToast();
+                showImagePreview(selectedImageDataUrl);
+            };
+
+            reader.onerror = function() {
+                hideImageLoadingToast();
+                mobileAlert('图片读取失败，请重新选择', '读取错误');
+            };
+
+            reader.readAsDataURL(file);
+        }
+
+        // 显示图片加载提示
+        function showImageLoadingToast() {
+            const toast = document.createElement('div');
+            toast.id = 'imageLoadingToast';
+            toast.className = 'fixed top-20 left-1/2 transform -translate-x-1/2 bg-black bg-opacity-75 text-white px-4 py-2 rounded-lg z-50';
+            toast.innerHTML = `
+                <div class="flex items-center">
+                    <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    <span>正在读取图片...</span>
+                </div>
+            `;
+            document.body.appendChild(toast);
+        }
+
+        // 隐藏图片加载提示
+        function hideImageLoadingToast() {
+            const toast = document.getElementById('imageLoadingToast');
+            if (toast) {
+                toast.remove();
+            }
+        }
+
+        // 显示图片预览
+        function showImagePreview(dataUrl) {
+            const modal = document.getElementById('avatarPreviewModal');
+            const previewImage = document.getElementById('previewImage');
+
+            previewImage.src = dataUrl;
+            modal.classList.remove('hidden');
+        }
+
+        // 隐藏图片预览
+        function hideImagePreview() {
+            const modal = document.getElementById('avatarPreviewModal');
+            modal.classList.add('hidden');
+
+            // 清空选择的文件
+            selectedImageFile = null;
+            selectedImageDataUrl = null;
+
+            // 重置文件输入
+            document.getElementById('avatarInput').value = '';
+            document.getElementById('cameraInput').value = '';
+        }
+
+        // 文件选择变化事件（相册）
+        document.getElementById('avatarInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            handleImageSelection(file);
+        });
+
+        // 文件选择变化事件（拍照）
+        document.getElementById('cameraInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            handleImageSelection(file);
+        });
+
+        // 预览弹窗事件处理
+        document.getElementById('closePreview').addEventListener('click', hideImagePreview);
+        document.getElementById('cancelPreview').addEventListener('click', hideImagePreview);
+
+        // 确认使用头像
+        document.getElementById('confirmAvatar').addEventListener('click', function() {
+            if (!selectedImageFile || !selectedImageDataUrl) {
+                mobileAlert('没有选择图片', '操作错误');
+                return;
+            }
+
+            // 隐藏预览弹窗
+            hideImagePreview();
+
+            // 显示加载指示器
+            showAvatarLoading();
+
+            // 压缩图片
+            compressImage(selectedImageFile, function(compressedDataUrl) {
+                try {
+                    // 更新头像预览
+                    document.getElementById('userAvatar').src = compressedDataUrl;
+
+                    // 保存头像到localStorage
+                    localStorage.setItem('userAvatar', compressedDataUrl);
+                    localStorage.setItem('userAvatarUpdateTime', new Date().toISOString());
+
+                    // 同步到其他页面
+                    syncAvatarToOtherPages(compressedDataUrl);
+
+                    // 隐藏加载指示器
+                    hideAvatarLoading();
+
+                    // 显示成功提示
+                    mobileAlert('头像更新成功！', '操作成功');
+
+                    // 记录操作日志
+                    console.log('头像更新成功:', {
+                        timestamp: new Date().toISOString(),
+                        fileSize: selectedImageFile.size,
+                        fileType: selectedImageFile.type
+                    });
+
+                } catch (error) {
+                    console.error('头像更新失败:', error);
+                    hideAvatarLoading();
+                    mobileAlert('头像更新失败，请重试', '操作失败');
+                }
+            });
+        });
+
+        // 添加键盘事件支持
+        document.addEventListener('keydown', function(e) {
+            // ESC键关闭弹窗
+            if (e.key === 'Escape') {
+                const avatarSelectModal = document.getElementById('avatarSelectModal');
+                const avatarPreviewModal = document.getElementById('avatarPreviewModal');
+
+                if (!avatarSelectModal.classList.contains('hidden')) {
+                    hideAvatarSelectModal();
+                } else if (!avatarPreviewModal.classList.contains('hidden')) {
+                    hideImagePreview();
+                }
+            }
+        });
+
+        // 添加触摸手势支持（向下滑动关闭弹窗）
+        let touchStartY = 0;
+        let touchEndY = 0;
+
+        document.getElementById('avatarSelectSheet').addEventListener('touchstart', function(e) {
+            touchStartY = e.changedTouches[0].screenY;
+        });
+
+        document.getElementById('avatarSelectSheet').addEventListener('touchend', function(e) {
+            touchEndY = e.changedTouches[0].screenY;
+            const swipeDistance = touchEndY - touchStartY;
+
+            // 向下滑动超过100px时关闭弹窗
+            if (swipeDistance > 100) {
+                hideAvatarSelectModal();
+            }
+        });
+        
+        // 修改手机号按钮点击事件
+        document.querySelector('.flex.justify-between button').addEventListener('click', function() {
+            const newPhone = prompt('请输入新的手机号码:', '138****8000');
+            if (newPhone) {
+                mobileAlert('验证码已发送到新手机号，请输入验证码完成修改');
+            }
+        });
+
+        // 检查登录状态
+        function checkLoginStatus() {
+            const isLoggedIn = localStorage.getItem('userLoggedIn') === 'true';
+            if (!isLoggedIn) {
+                window.location.href = 'splash.html';
+                return false;
+            }
+            return true;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // 首先检查登录状态
+            if (!checkLoginStatus()) {
+                return;
+            }
+            
+            // 加载保存的头像（如果有）
+            const savedAvatar = localStorage.getItem('userAvatar');
+            if (savedAvatar) {
+                document.getElementById('userAvatar').src = savedAvatar;
+            }
+            
+            // 处理姓名输入
+            const nameEditBtn = document.getElementById('nameEdit');
+            if (nameEditBtn) {
+                nameEditBtn.addEventListener('click', function() {
+                    const currentName = document.getElementById('userName').textContent;
+                    const newName = prompt('请输入新的姓名', currentName);
+                    if (newName && newName.trim()) {
+                        document.getElementById('userName').textContent = newName;
+                    }
+                });
+            }
+
+            // 处理性别选择
+            const genderRadios = document.querySelectorAll('input[name="gender"]');
+            genderRadios.forEach(radio => {
+                radio.addEventListener('change', function() {
+                    console.log('性别已更改为：' + this.value);
+                });
+            });
+
+            // 处理生日选择
+            const birthdayInput = document.getElementById('birthday');
+            if (birthdayInput) {
+                birthdayInput.addEventListener('change', function() {
+                    console.log('生日已更改为：' + this.value);
+                });
+            }
+        });
+    </script>
+
+    <style>
+        .logout-btn {
+            background: linear-gradient(135deg, #FF3B30, #FF2D55);
+            color: white;
+            border-radius: 12px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(255, 59, 48, 0.2);
+        }
+        .logout-btn:active {
+            transform: scale(0.98);
+            box-shadow: 0 2px 6px rgba(255, 59, 48, 0.2);
+        }
+    </style>
+</body>
+</html>

@@ -1,0 +1,1420 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>消息管理 - 个人示位标APP</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="mobile-dialog.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f2f2f7;
+            color: #1c1c1e;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .ios-header {
+            background-color: rgba(255, 255, 255, 0.85);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+        }
+        .ios-card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        .ios-input {
+            background-color: rgba(142, 142, 147, 0.12);
+            border-radius: 10px;
+        }
+        .ios-button {
+            background-color: #007AFF;
+            border-radius: 12px;
+        }
+        .tab-active {
+            color: #007AFF;
+            border-bottom: 2px solid #007AFF;
+        }
+        .message-sos {
+            border-left: 4px solid #FF3B30;
+        }
+        .message-safe {
+            border-left: 4px solid #34C759;
+        }
+        .message-normal {
+            border-left: 4px solid #007AFF;
+        }
+        .bottom-nav {
+            background-color: rgba(255, 255, 255, 0.85);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="pb-20">
+    <!-- 状态栏 -->
+    <div class="ios-header fixed top-0 left-0 right-0 z-10 px-4 py-3 flex justify-between items-center">
+        <h1 class="text-xl font-semibold">消息</h1>
+        <a href="#" id="newMessageBtn" class="text-blue-500">
+            <i class="fas fa-plus"></i>
+        </a>
+    </div>
+    
+    <!-- 主内容 -->
+    <div class="pt-16 px-4">
+        <!-- 消息类型标签页 -->
+        <div class="flex border-b border-gray-200 mb-4">
+            <button class="flex-1 py-3 text-center tab-active" data-tab="all">全部</button>
+            <button class="flex-1 py-3 text-center text-gray-500" data-tab="sos">SOS</button>
+            <button class="flex-1 py-3 text-center text-gray-500" data-tab="safe">报平安</button>
+        </div>
+        
+        <!-- 搜索框 -->
+        <div class="ios-input flex items-center px-3 py-2 mb-4">
+            <i class="fas fa-search text-gray-400 mr-2"></i>
+            <input type="text" id="searchInput" class="flex-1 bg-transparent focus:outline-none" placeholder="搜索消息" title="搜索消息">
+        </div>
+        
+        <!-- 消息列表 -->
+        <div id="messageList">
+            <!-- SOS消息 -->
+            <div class="ios-card message-sos p-4 mb-3">
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <span class="inline-block px-2 py-0.5 bg-red-100 text-red-600 text-xs rounded-full mb-1">SOS</span>
+                        <h3 class="font-medium">紧急救援</h3>
+                    </div>
+                    <span class="text-xs text-gray-500">2023-11-15 08:32</span>
+                </div>
+                <p class="text-sm text-gray-700 mb-2">我已落水，急需救援</p>
+                <div class="flex items-center text-xs text-gray-500">
+                    <i class="fas fa-map-marker-alt mr-1"></i>
+                    <span>经度: 114.0579, 纬度: 22.5431</span>
+                </div>
+                <div class="flex justify-between items-center mt-2 text-xs">
+                    <span class="text-green-500">
+                        <i class="fas fa-check-circle mr-1"></i>已发送
+                    </span>
+                    <span class="text-gray-500">
+                        <i class="fas fa-mobile-alt mr-1"></i>APP发送
+                    </span>
+                </div>
+            </div>
+            
+            <!-- 报平安消息 -->
+            <div class="ios-card message-safe p-4 mb-3">
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <span class="inline-block px-2 py-0.5 bg-green-100 text-green-600 text-xs rounded-full mb-1">报平安</span>
+                        <h3 class="font-medium">平安信息</h3>
+                    </div>
+                    <span class="text-xs text-gray-500">2023-11-15 09:45</span>
+                </div>
+                <p class="text-sm text-gray-700 mb-2">已获救，无需救援</p>
+                <div class="flex items-center text-xs text-gray-500">
+                    <i class="fas fa-map-marker-alt mr-1"></i>
+                    <span>经度: 114.0582, 纬度: 22.5433</span>
+                </div>
+                <div class="flex justify-between items-center mt-2 text-xs">
+                    <span class="text-green-500">
+                        <i class="fas fa-check-circle mr-1"></i>已发送
+                    </span>
+                    <span class="text-gray-500">
+                        <i class="fas fa-mobile-alt mr-1"></i>APP发送
+                    </span>
+                </div>
+            </div>
+            
+            <!-- 普通消息 -->
+            <div class="ios-card message-normal p-4 mb-3">
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <span class="inline-block px-2 py-0.5 bg-blue-100 text-blue-600 text-xs rounded-full mb-1">普通</span>
+                        <h3 class="font-medium">状态更新</h3>
+                    </div>
+                    <span class="text-xs text-gray-500">2023-11-15 10:20</span>
+                </div>
+                <p class="text-sm text-gray-700 mb-2">当前位置安全，等待救援</p>
+                <div class="flex items-center text-xs text-gray-500">
+                    <i class="fas fa-map-marker-alt mr-1"></i>
+                    <span>经度: 114.0585, 纬度: 22.5435</span>
+                </div>
+                <div class="flex justify-between items-center mt-2 text-xs">
+                    <span class="text-green-500">
+                        <i class="fas fa-check-circle mr-1"></i>已发送
+                    </span>
+                    <span class="text-gray-500">
+                        <i class="fas fa-mobile-alt mr-1"></i>APP发送
+                    </span>
+                </div>
+            </div>
+            
+            <!-- 发送失败的消息示例 -->
+            <div class="ios-card message-normal p-4 mb-3">
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <span class="inline-block px-2 py-0.5 bg-blue-100 text-blue-600 text-xs rounded-full mb-1">普通</span>
+                        <h3 class="font-medium">位置更新</h3>
+                    </div>
+                    <span class="text-xs text-gray-500">2023-11-15 09:50</span>
+                </div>
+                <p class="text-sm text-gray-700 mb-2">已移动到安全位置，请通知救援队</p>
+                <div class="flex items-center text-xs text-gray-500">
+                    <i class="fas fa-map-marker-alt mr-1"></i>
+                    <span>经度: 114.0590, 纬度: 22.5440</span>
+                </div>
+                <div class="flex justify-between items-center mt-2 text-xs">
+                    <span class="text-red-500">
+                        <i class="fas fa-exclamation-circle mr-1"></i>发送失败
+                    </span>
+                    <button class="text-blue-500 retry-btn" data-message-id="failed-message-1">
+                        <i class="fas fa-redo-alt mr-1"></i>重试
+                    </button>
+                </div>
+                <div class="mt-2 text-xs text-red-500">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    <span>原因：卫星信号弱，请移动到开阔区域</span>
+                </div>
+            </div>
+            
+            <!-- 设备自动发送的SOS -->
+            <div class="ios-card message-sos p-4 mb-3">
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <span class="inline-block px-2 py-0.5 bg-red-100 text-red-600 text-xs rounded-full mb-1">SOS</span>
+                        <h3 class="font-medium">紧急救援</h3>
+                    </div>
+                    <span class="text-xs text-gray-500">2023-11-14 22:15</span>
+                </div>
+                <p class="text-sm text-gray-700 mb-2">我已落水，急需救援</p>
+                <div class="flex items-center text-xs text-gray-500">
+                    <i class="fas fa-map-marker-alt mr-1"></i>
+                    <span>经度: 114.0570, 纬度: 22.5425</span>
+                </div>
+                <div class="flex justify-between items-center mt-2 text-xs">
+                    <span class="text-green-500">
+                        <i class="fas fa-check-circle mr-1"></i>已发送
+                    </span>
+                    <span class="text-gray-500">
+                        <i class="fas fa-satellite-dish mr-1"></i>设备自动发送
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 底部导航栏 -->
+    <div class="bottom-nav fixed bottom-0 left-0 right-0 flex justify-around items-center py-2 px-4">
+        <a href="index.html" class="flex flex-col items-center py-1 px-3 text-gray-500">
+            <i class="fas fa-home text-xl"></i>
+            <span class="text-xs mt-1">首页</span>
+        </a>
+        <a href="messages.html" class="flex flex-col items-center py-1 px-3 text-blue-500">
+            <i class="fas fa-comment-alt text-xl"></i>
+            <span class="text-xs mt-1">消息</span>
+        </a>
+        <a href="profile.html" class="flex flex-col items-center py-1 px-3 text-gray-500">
+            <i class="fas fa-user text-xl"></i>
+            <span class="text-xs mt-1">我的</span>
+        </a>
+    </div>
+    
+    <!-- 新建消息弹窗 -->
+    <div id="newMessageModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-end">
+        <div class="ios-card w-full rounded-t-xl rounded-b-none p-5 animate-slide-up">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">新建消息</h3>
+                <button id="closeModalBtn" class="text-gray-500 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100" aria-label="关闭" title="关闭">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="newMessageForm">
+                <!-- 接收对象 -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1" for="receiverDevice">接收对象</label>
+                    <div class="ios-input flex items-center px-3 py-3 bg-white border border-gray-200">
+                        <input type="text" id="receiverDevice" class="flex-1 bg-transparent focus:outline-none" value="救援服务中心" readonly title="接收对象">
+                    </div>
+                </div>
+                
+                <!-- 消息内容 -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">消息内容</label>
+                    <div class="ios-input px-3 py-3 bg-white border border-gray-200">
+                        <textarea id="messageContent" class="w-full bg-transparent focus:outline-none resize-none" rows="4" placeholder="请输入消息内容，最多131字" title="消息内容"></textarea>
+                    </div>
+                    <div class="text-right text-xs text-gray-500 mt-1" id="charCount">0/131</div>
+                </div>
+                
+                <!-- 频度倒计时 -->
+                <div class="mb-4">
+                    <div class="flex justify-between items-center">
+                        <label class="block text-sm font-medium text-gray-700">消息频度</label>
+                        <span class="text-sm text-blue-500" id="frequencyStatus">可发送</span>
+                    </div>
+                    <div class="mt-1 bg-gray-100 rounded-full h-2">
+                        <div class="bg-blue-500 h-full rounded-full" id="frequencyProgress" style="width: 100%;"></div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">每条北斗短信间隔至少需要30秒</p>
+                </div>
+                
+                <!-- 位置信息 -->
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-sm font-medium text-gray-700" for="locationCheckbox">位置信息</label>
+                        <label class="inline-flex items-center">
+                            <input type="checkbox" id="locationCheckbox" class="form-checkbox h-4 w-4 text-blue-500" checked title="附带当前位置">
+                            <span class="ml-2 text-sm text-gray-600">附带当前位置</span>
+                        </label>
+                    </div>
+                    <div class="ios-card p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                        <div class="flex items-center text-sm text-gray-700">
+                            <i class="fas fa-map-marker-alt text-red-500 mr-2"></i>
+                            <span>经度: 114.0579, 纬度: 22.5431</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 发送按钮 -->
+                <div class="flex space-x-3">
+                    <button type="button" id="cancelSendBtn" class="flex-1 py-3 border border-gray-300 rounded-xl text-gray-700 font-medium" title="取消发送">取消</button>
+                    <button type="submit" class="flex-1 ios-button py-3 text-white font-medium bg-blue-500 hover:bg-blue-600" title="发送消息">发送</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const tabButtons = document.querySelectorAll('[data-tab]');
+        const messageList = document.getElementById('messageList');
+        const searchInput = document.getElementById('searchInput');
+        const newMessageBtn = document.getElementById('newMessageBtn');
+        const newMessageModal = document.getElementById('newMessageModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const cancelSendBtn = document.getElementById('cancelSendBtn');
+        const newMessageForm = document.getElementById('newMessageForm');
+        
+        // 存储所有消息
+        const allMessages = Array.from(messageList.children);
+        
+        // 检查登录状态
+        function checkLoginStatus() {
+            const isLoggedIn = localStorage.getItem('userLoggedIn') === 'true';
+            if (!isLoggedIn) {
+                window.location.href = 'splash.html';
+                return false;
+            }
+            return true;
+        }
+
+        // 页面加载时检查是否有从首页存储的失败消息
+        document.addEventListener('DOMContentLoaded', function() {
+            // 首先检查登录状态
+            if (!checkLoginStatus()) {
+                return;
+            }
+
+            // 调试：显示当前认证状态
+            const authStatus = checkAuthenticationStatus();
+            console.log('消息页面加载 - 当前认证状态:', authStatus);
+
+            const failedMessages = JSON.parse(localStorage.getItem('failedMessages') || '[]');
+            
+            if (failedMessages.length > 0) {
+                // 有失败消息，添加到列表中
+                failedMessages.forEach(msgData => {
+                    const failedMessage = document.createElement('div');
+                    failedMessage.className = 'ios-card message-normal p-4 mb-3';
+                    const messageTime = new Date(msgData.timestamp).toLocaleString('zh-CN', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }).replace(/\//g, '-');
+                    
+                    failedMessage.innerHTML = `
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <span class="inline-block px-2 py-0.5 bg-blue-100 text-blue-600 text-xs rounded-full mb-1">普通</span>
+                                <h3 class="font-medium">状态更新</h3>
+                            </div>
+                            <span class="text-xs text-gray-500">${messageTime}</span>
+                        </div>
+                        <p class="text-sm text-gray-700 mb-2">${msgData.content}</p>
+                        <div class="flex items-center text-xs text-gray-500">
+                            <i class="fas fa-map-marker-alt mr-1"></i>
+                            <span>经度: 114.0579, 纬度: 22.5431</span>
+                        </div>
+                        <div class="flex justify-between items-center mt-2 text-xs">
+                            <span class="text-red-500">
+                                <i class="fas fa-exclamation-circle mr-1"></i>发送失败
+                            </span>
+                            <button class="text-blue-500 retry-btn" data-message-id="${msgData.messageId}" data-message-content="${msgData.content}">
+                                <i class="fas fa-redo-alt mr-1"></i>重试
+                            </button>
+                        </div>
+                        <div class="mt-2 text-xs text-red-500">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            <span>原因：${msgData.reason}</span>
+                        </div>
+                    `;
+                    
+                    messageList.insertBefore(failedMessage, messageList.firstChild);
+                    allMessages.unshift(failedMessage);
+                    
+                    // 添加重试按钮事件监听
+                    const retryBtn = failedMessage.querySelector('.retry-btn');
+                    addRetryListener(retryBtn, msgData.content);
+                });
+                
+                // 清除已显示的失败消息
+                localStorage.removeItem('failedMessages');
+            }
+        });
+        
+        // 标签页切换
+        tabButtons.forEach(button => {
+            button.addEventListener('click', function() {
+                // 更新标签样式
+                tabButtons.forEach(btn => {
+                    btn.classList.remove('tab-active');
+                    btn.classList.add('text-gray-500');
+                });
+                this.classList.add('tab-active');
+                this.classList.remove('text-gray-500');
+                
+                // 筛选消息
+                const tabType = this.dataset.tab;
+                filterMessages(tabType, searchInput.value);
+            });
+        });
+        
+        // 搜索功能
+        searchInput.addEventListener('input', function() {
+            const activeTab = document.querySelector('.tab-active').dataset.tab;
+            filterMessages(activeTab, this.value);
+        });
+        
+        // 筛选消息函数
+        function filterMessages(tabType, searchText) {
+            messageList.innerHTML = '';
+            
+            allMessages.forEach(message => {
+                const messageClone = message.cloneNode(true);
+                const messageType = messageClone.classList.contains('message-sos') ? 'sos' : 
+                                   messageClone.classList.contains('message-safe') ? 'safe' : 'normal';
+                const messageContent = messageClone.querySelector('p').textContent.toLowerCase();
+                
+                // 根据标签和搜索文本筛选
+                if ((tabType === 'all' || tabType === messageType) && 
+                    (!searchText || messageContent.includes(searchText.toLowerCase()))) {
+                    messageList.appendChild(messageClone);
+                }
+            });
+            
+            // 如果没有消息，显示提示
+            if (messageList.children.length === 0) {
+                messageList.innerHTML = `
+                    <div class="text-center py-10 text-gray-500">
+                        <i class="fas fa-inbox text-4xl mb-3"></i>
+                        <p>暂无相关消息</p>
+                    </div>
+                `;
+            }
+        }
+        
+        // 新建消息按钮
+        newMessageBtn.addEventListener('click', function() {
+            // 使用辅助函数检查认证状态
+            const authStatus = checkAuthenticationStatus();
+
+            // 根据不同状态给出相应提示
+            if (!authStatus.isConnected) {
+                mobileAlert('请先连接设备后再发送消息');
+                return;
+            }
+
+            if (!authStatus.isAuthenticated) {
+                showAuthenticationRequiredDialog();
+                return;
+            }
+
+            // 如果设备已连接且已认证，显示新建消息modal
+            newMessageModal.classList.remove('hidden');
+
+            // 设置接收对象为救援服务中心
+            document.getElementById('receiverDevice').value = "救援服务中心";
+
+            // 更新频度状态
+            updateFrequencyStatus();
+
+            // 记录操作日志
+            console.log('新建消息功能已启动', {
+                timestamp: new Date().toISOString(),
+                authStatus: authStatus.status,
+                deviceInfo: authStatus.deviceInfo
+            });
+        });
+
+        // 显示认证要求对话框
+        function showAuthenticationRequiredDialog() {
+            const title = '北斗卡未认证';
+            const message = '请先完成北斗卡认证后再发送自定义消息。\n\n只有认证后才可以新建消息。\n\n是否前往认证页面？';
+
+            mobileConfirm(message, title).then((result) => {
+                if (result) {
+                    // 用户点击确定（去认证），跳转到北斗卡认证页面
+                    redirectToAuthentication();
+                }
+                // 用户点击取消，什么都不做，对话框自动关闭
+            });
+        }
+
+        // 跳转到认证页面
+        function redirectToAuthentication() {
+            // 检查设备信息以确定跳转目标
+            const deviceInfo = localStorage.getItem('connectedDevice') ?
+                JSON.parse(localStorage.getItem('connectedDevice')) : null;
+
+            if (deviceInfo && deviceInfo.isConnected) {
+                // 设备已连接但未认证，根据具体情况跳转
+                if (deviceInfo.authStatus === 'unauthenticated' || deviceInfo.isAuthenticated === false) {
+                    // 明确未认证状态，跳转到设置页面进行认证
+                    console.log('跳转到设置页面进行北斗卡认证');
+                    window.location.href = 'setup.html';
+                } else {
+                    // 认证状态不明确，跳转到北斗卡管理页面
+                    console.log('跳转到北斗卡管理页面');
+                    window.location.href = 'beidou-card.html';
+                }
+            } else {
+                // 设备未连接，需要先连接设备
+                console.log('设备未连接，跳转到蓝牙连接页面');
+                mobileAlert('请先连接设备，然后完成北斗卡认证').then(() => {
+                    window.location.href = 'bluetooth.html';
+                });
+            }
+        }
+
+        // 检查认证状态的辅助函数
+        function checkAuthenticationStatus() {
+            const deviceInfo = localStorage.getItem('connectedDevice') ?
+                JSON.parse(localStorage.getItem('connectedDevice')) : null;
+
+            if (!deviceInfo) {
+                return {
+                    isConnected: false,
+                    isAuthenticated: false,
+                    status: 'no_device'
+                };
+            }
+
+            const isConnected = deviceInfo.isConnected === true;
+            const isAuthenticated = deviceInfo.isAuthenticated !== false &&
+                                  deviceInfo.authStatus !== 'unauthenticated';
+
+            return {
+                isConnected: isConnected,
+                isAuthenticated: isAuthenticated,
+                status: !isConnected ? 'disconnected' :
+                       !isAuthenticated ? 'unauthenticated' : 'authenticated',
+                deviceInfo: deviceInfo
+            };
+        }
+
+        // 测试用的辅助函数（开发调试用）
+        window.testAuthStates = {
+            // 设置为未连接状态
+            setDisconnected: function() {
+                localStorage.removeItem('connectedDevice');
+                console.log('已设置为未连接状态');
+            },
+
+            // 设置为已连接但未认证状态
+            setConnectedUnauthenticated: function() {
+                const deviceInfo = {
+                    isConnected: true,
+                    isAuthenticated: false,
+                    authStatus: 'unauthenticated',
+                    deviceName: '测试设备',
+                    messages: 0
+                };
+                localStorage.setItem('connectedDevice', JSON.stringify(deviceInfo));
+                console.log('已设置为已连接但未认证状态');
+            },
+
+            // 设置为已连接且已认证状态
+            setConnectedAuthenticated: function() {
+                const deviceInfo = {
+                    isConnected: true,
+                    isAuthenticated: true,
+                    authStatus: 'authenticated',
+                    deviceName: '测试设备',
+                    messages: 1285
+                };
+                localStorage.setItem('connectedDevice', JSON.stringify(deviceInfo));
+                console.log('已设置为已连接且已认证状态');
+            },
+
+            // 查看当前状态
+            checkStatus: function() {
+                const status = checkAuthenticationStatus();
+                console.log('当前认证状态:', status);
+                return status;
+            }
+        };
+        
+        // 字数统计
+        const textarea = document.querySelector('textarea');
+        const charCount = document.querySelector('.text-right.text-xs');
+        
+        textarea.addEventListener('input', function() {
+            const count = this.value.length;
+            charCount.textContent = `${count}/131`;
+            
+            if (count > 131) {
+                charCount.classList.add('text-red-500');
+                this.value = this.value.substring(0, 131);
+                charCount.textContent = '131/131';
+            } else {
+                charCount.classList.remove('text-red-500');
+            }
+        });
+        
+        // 消息频度控制
+        const frequencyStatus = document.getElementById('frequencyStatus');
+        const frequencyProgress = document.getElementById('frequencyProgress');
+        const sendButton = document.querySelector('button[type="submit"]');
+        let lastSentTime = localStorage.getItem('lastSentTime') ? parseInt(localStorage.getItem('lastSentTime')) : 0;
+        const cooldownPeriod = 30 * 1000; // 30秒冷却时间（毫秒）
+        
+        function updateFrequencyStatus() {
+            const now = Date.now();
+            const timeSinceLastSent = now - lastSentTime;
+            
+            if (timeSinceLastSent >= cooldownPeriod || lastSentTime === 0) {
+                // 可以发送消息
+                frequencyStatus.textContent = '可发送';
+                frequencyStatus.classList.remove('text-red-500');
+                frequencyStatus.classList.add('text-blue-500');
+                frequencyProgress.style.width = '100%';
+                sendButton.disabled = false;
+                sendButton.classList.remove('bg-gray-400');
+                sendButton.classList.add('bg-blue-500', 'hover:bg-blue-600');
+            } else {
+                // 还在冷却中
+                const remainingTime = cooldownPeriod - timeSinceLastSent;
+                const remainingSeconds = Math.ceil(remainingTime / 1000);
+                
+                frequencyStatus.textContent = `${remainingSeconds}秒后可发送`;
+                frequencyStatus.classList.remove('text-blue-500');
+                frequencyStatus.classList.add('text-red-500');
+                
+                const progressPercentage = (timeSinceLastSent / cooldownPeriod) * 100;
+                frequencyProgress.style.width = `${progressPercentage}%`;
+                
+                sendButton.disabled = true;
+                sendButton.classList.remove('bg-blue-500', 'hover:bg-blue-600');
+                sendButton.classList.add('bg-gray-400');
+            }
+        }
+        
+        // 打开模态框时更新频度状态
+        newMessageBtn.addEventListener('click', function() {
+            updateFrequencyStatus();
+            // 如果在冷却中，启动定时器每秒更新状态
+            if (Date.now() - lastSentTime < cooldownPeriod && lastSentTime !== 0) {
+                const frequencyTimer = setInterval(updateFrequencyStatus, 1000);
+                // 存储定时器ID，以便关闭模态框时清除
+                newMessageModal.dataset.timerId = frequencyTimer;
+            }
+        });
+        
+        // 关闭模态框时清除定时器
+        function clearFrequencyTimer() {
+            const timerId = newMessageModal.dataset.timerId;
+            if (timerId) {
+                clearInterval(parseInt(timerId));
+                newMessageModal.dataset.timerId = '';
+            }
+        }
+        
+        // 关闭弹窗
+        closeModalBtn.addEventListener('click', function() {
+            clearFrequencyTimer();
+            newMessageModal.classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        });
+        
+        cancelSendBtn.addEventListener('click', function() {
+            clearFrequencyTimer();
+            newMessageModal.classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        });
+        
+        // 发送消息
+        newMessageForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const textarea = this.querySelector('textarea');
+            const content = textarea.value.trim();
+            
+            if (!content) {
+                mobileAlert('请输入消息内容');
+                return;
+            }
+            
+            // 检查是否可以发送
+            if (Date.now() - lastSentTime < cooldownPeriod && lastSentTime !== 0) {
+                return; // 按钮已禁用，但再次检查以防万一
+            }
+            
+            // 关闭新建消息弹窗
+            clearFrequencyTimer();
+            newMessageModal.classList.add('hidden');
+            
+            // 开始卫星连接流程
+            startSatelliteConnection(content);
+        });
+        
+        // 卫星连接流程
+        function startSatelliteConnection(messageContent) {
+            // 创建卫星连接流程弹窗
+            const satelliteModal = document.createElement('div');
+            satelliteModal.className = 'fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-center';
+            satelliteModal.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 w-80 max-w-sm mx-4">
+                    <!-- 标题 -->
+                    <div class="text-center mb-6">
+                        <h3 class="text-lg font-semibold text-gray-800">卫星通信</h3>
+                    </div>
+                    
+                    <!-- 卫星搜索阶段 -->
+                    <div id="searchPhase" class="text-center">
+                        <div class="relative mb-4">
+                            <!-- 卫星图标 -->
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-blue-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-blue-300 rounded-full animate-pulse"></div>
+                                <div class="absolute inset-4 border-4 border-blue-400 rounded-full animate-pulse" style="animation-delay: 0.5s"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-satellite-dish text-2xl text-blue-500"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">卫星搜索</h4>
+                        <p class="text-sm text-gray-600 mb-4">请保持设备朝向天空，正在搜索卫星...</p>
+                    <div class="flex justify-center mb-4">
+                            <div class="flex space-x-1">
+                                <div class="w-2 h-2 bg-blue-500 rounded-full animate-bounce"></div>
+                                <div class="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                                <div class="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                    </div>
+                        </div>
+                        <!-- 搜索进度 -->
+                        <div class="bg-gray-200 rounded-full h-2 mb-2">
+                            <div id="searchProgress" class="bg-blue-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500">搜索中... <span id="searchTime">0</span>s</p>
+                    </div>
+                    
+                    <!-- 卫星连接阶段 -->
+                    <div id="connectPhase" class="text-center hidden">
+                        <div class="relative mb-4">
+                            <!-- 连接成功动画 -->
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-green-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-green-300 rounded-full"></div>
+                                <div class="absolute inset-4 border-4 border-green-400 rounded-full"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-satellite-dish text-2xl text-green-500"></i>
+                                </div>
+                                <!-- 信号波纹 -->
+                                <div class="absolute -top-2 -right-2">
+                                    <div class="w-4 h-4 bg-green-500 rounded-full animate-ping"></div>
+                                    <div class="w-4 h-4 bg-green-500 rounded-full absolute top-0"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">卫星连接成功</h4>
+                        <p class="text-sm text-gray-600 mb-4">信号强度良好，准备发送消息</p>
+                        <div class="flex items-center justify-center mb-4 text-green-600">
+                            <i class="fas fa-check-circle text-lg mr-2"></i>
+                            <span class="text-sm font-medium">连接建立成功</span>
+                        </div>
+                        <div class="bg-green-100 rounded-lg p-3 mb-4">
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-gray-600">信号强度:</span>
+                                <span class="text-green-600 font-medium">优秀</span>
+                            </div>
+                            <div class="flex items-center justify-between text-sm mt-1">
+                                <span class="text-gray-600">连接卫星:</span>
+                                <span class="text-green-600 font-medium">北斗-3号</span>
+                            </div>
+                        </div>
+                        <!-- 倒计时 -->
+                        <p class="text-xs text-gray-500"><span id="connectTime">3</span>秒后开始发送</p>
+                    </div>
+                    
+                    <!-- 连接失败阶段 -->
+                    <div id="failPhase" class="text-center hidden">
+                        <div class="relative mb-4">
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-red-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-red-300 rounded-full"></div>
+                                <div class="absolute inset-4 border-4 border-red-400 rounded-full"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-satellite-dish text-2xl text-red-500"></i>
+                                </div>
+                                <!-- 错误标识 -->
+                                <div class="absolute -top-2 -right-2">
+                                    <div class="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-times text-white text-xs"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">连接失败</h4>
+                        <p class="text-sm text-gray-600 mb-4" id="failReason">卫星信号弱，请移动到开阔区域</p>
+                        <div class="bg-red-50 border border-red-200 rounded-lg p-3 mb-4">
+                            <div class="flex items-center text-red-600 mb-2">
+                                <i class="fas fa-exclamation-triangle mr-2"></i>
+                                <span class="text-sm font-medium">连接建议</span>
+                            </div>
+                            <ul class="text-xs text-gray-600 space-y-1">
+                                <li>• 移动到开阔的户外区域</li>
+                                <li>• 确保设备天线朝向天空</li>
+                                <li>• 避开高楼大厦和密集树林</li>
+                                <li>• 检查设备电量是否充足</li>
+                            </ul>
+                        </div>
+                        <div class="flex space-x-3">
+                            <button id="retryConnect" class="flex-1 bg-blue-500 text-white py-2 px-4 rounded-lg text-sm font-medium hover:bg-blue-600">
+                                <i class="fas fa-redo-alt mr-1"></i>重新连接
+                            </button>
+                            <button id="cancelConnect" class="flex-1 bg-gray-200 text-gray-700 py-2 px-4 rounded-lg text-sm font-medium hover:bg-gray-300">
+                                取消
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 发送中阶段 -->
+                    <div id="sendingPhase" class="text-center hidden">
+                        <div class="relative mb-4">
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-blue-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-blue-300 rounded-full animate-spin"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-paper-plane text-2xl text-blue-500"></i>
+                                </div>
+                                <!-- 发送动画 -->
+                                <div class="absolute top-0 right-0">
+                                    <div class="w-3 h-3 bg-blue-500 rounded-full animate-bounce"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">正在发送</h4>
+                        <p class="text-sm text-gray-600 mb-4">消息正在通过卫星发送...</p>
+                        <div class="bg-gray-200 rounded-full h-2 mb-2">
+                            <div id="sendProgress" class="bg-blue-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500">发送进度 <span id="sendPercent">0</span>%</p>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(satelliteModal);
+            
+            // 开始搜索阶段
+            let searchTime = 0;
+            let searchProgress = 0;
+            
+            const searchTimer = setInterval(() => {
+                searchTime++;
+                searchProgress = Math.min(100, searchTime * 10);
+                
+                document.getElementById('searchTime').textContent = searchTime;
+                document.getElementById('searchProgress').style.width = searchProgress + '%';
+                
+                // 3-8秒后完成搜索
+                if (searchTime >= 3 && Math.random() > 0.7) {
+                    clearInterval(searchTimer);
+                    
+                    // 80%概率搜索成功
+                    if (Math.random() > 0.2) {
+                        // 搜索成功，进入连接阶段
+                        document.getElementById('searchPhase').classList.add('hidden');
+                        document.getElementById('connectPhase').classList.remove('hidden');
+            
+                        // 连接成功倒计时
+                        let connectTime = 3;
+                        document.getElementById('connectTime').textContent = connectTime;
+                        
+                        const connectTimer = setInterval(() => {
+                            connectTime--;
+                            if (connectTime > 0) {
+                                document.getElementById('connectTime').textContent = connectTime;
+                            } else {
+                                clearInterval(connectTimer);
+                                // 进入发送阶段
+                                startSendingPhase(satelliteModal, messageContent);
+                            }
+                        }, 1000);
+                        
+                    } else {
+                        // 搜索失败
+                        showConnectionFailed(satelliteModal, messageContent);
+                    }
+                } else if (searchTime >= 10) {
+                    // 超时失败
+                    clearInterval(searchTimer);
+                    showConnectionFailed(satelliteModal, messageContent);
+                }
+            }, 1000);
+        }
+        
+        // 显示连接失败
+        function showConnectionFailed(modal, messageContent) {
+            const failReasons = [
+                "卫星信号弱，请移动到开阔区域",
+                "设备天线角度不正确，请调整朝向天空",
+                "当前区域卫星覆盖不佳，请稍后重试",
+                "设备电量不足，请充电后重试",
+                "天气影响信号接收，请等待天气好转"
+            ];
+            const randomReason = failReasons[Math.floor(Math.random() * failReasons.length)];
+            
+            document.getElementById('searchPhase').classList.add('hidden');
+            document.getElementById('connectPhase').classList.add('hidden');
+            document.getElementById('failPhase').classList.remove('hidden');
+            document.getElementById('failReason').textContent = randomReason;
+            
+            // 重新连接按钮
+            document.getElementById('retryConnect').addEventListener('click', function() {
+                document.body.removeChild(modal);
+                startSatelliteConnection(messageContent);
+            });
+            
+            // 取消按钮
+            document.getElementById('cancelConnect').addEventListener('click', function() {
+                document.body.removeChild(modal);
+                // 重新打开新建消息弹窗
+                newMessageModal.classList.remove('hidden');
+                updateFrequencyStatus();
+            });
+        }
+        
+        // 开始发送阶段
+        function startSendingPhase(modal, messageContent) {
+            document.getElementById('connectPhase').classList.add('hidden');
+            document.getElementById('sendingPhase').classList.remove('hidden');
+            
+            let sendProgress = 0;
+            const sendTimer = setInterval(() => {
+                sendProgress += Math.random() * 15 + 5; // 每次增加5-20%
+                sendProgress = Math.min(100, sendProgress);
+                
+                document.getElementById('sendProgress').style.width = sendProgress + '%';
+                document.getElementById('sendPercent').textContent = Math.floor(sendProgress);
+                
+                if (sendProgress >= 100) {
+                    clearInterval(sendTimer);
+                    
+                    // 90%概率发送成功
+                    const isSuccess = Math.random() > 0.1;
+                    
+                    setTimeout(() => {
+                        document.body.removeChild(modal);
+                
+                if (isSuccess) {
+                            handleSendSuccess(messageContent);
+                        } else {
+                            handleSendFailure(messageContent);
+                        }
+                    }, 500);
+                }
+            }, 200);
+        }
+        
+        // 处理发送成功
+        function handleSendSuccess(content) {
+                    // 更新最后发送时间
+                    lastSentTime = Date.now();
+                    localStorage.setItem('lastSentTime', lastSentTime);
+                    
+            mobileAlert('消息已成功发送！');
+                    
+                    // 添加到消息列表
+                    const newMessage = document.createElement('div');
+                    newMessage.className = 'ios-card message-normal p-4 mb-3';
+                    const currentTime = new Date().toLocaleString('zh-CN', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }).replace(/\//g, '-');
+                    
+                    newMessage.innerHTML = `
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <span class="inline-block px-2 py-0.5 bg-blue-100 text-blue-600 text-xs rounded-full mb-1">普通</span>
+                                <h3 class="font-medium">状态更新</h3>
+                            </div>
+                            <span class="text-xs text-gray-500">${currentTime}</span>
+                        </div>
+                        <p class="text-sm text-gray-700 mb-2">${content}</p>
+                        <div class="flex items-center text-xs text-gray-500">
+                            <i class="fas fa-map-marker-alt mr-1"></i>
+                            <span>经度: 114.0579, 纬度: 22.5431</span>
+                        </div>
+                        <div class="flex justify-between items-center mt-2 text-xs">
+                            <span class="text-green-500">
+                                <i class="fas fa-check-circle mr-1"></i>已发送
+                            </span>
+                            <span class="text-gray-500">
+                        <i class="fas fa-satellite-dish mr-1"></i>卫星发送
+                            </span>
+                        </div>
+                    `;
+                    
+                    messageList.insertBefore(newMessage, messageList.firstChild);
+                    allMessages.unshift(newMessage);
+                    
+                    // 清空输入
+            document.getElementById('messageContent').value = '';
+            document.getElementById('charCount').textContent = '0/131';
+        }
+        
+        // 处理发送失败
+        function handleSendFailure(content) {
+                    const failReasons = [
+                "卫星信号中断，消息发送失败",
+                "设备连接异常，请检查设备状态",
+                "北斗卡余额不足，请及时充值",
+                "网络传输超时，请稍后重试",
+                "消息队列已满，请稍后重试"
+                    ];
+                    const randomReason = failReasons[Math.floor(Math.random() * failReasons.length)];
+                    const messageId = 'failed-message-' + Date.now();
+                    
+            mobileAlert('消息发送失败：' + randomReason);
+                    
+                    // 添加失败消息到列表
+                    const failedMessage = document.createElement('div');
+                    failedMessage.className = 'ios-card message-normal p-4 mb-3';
+                    const currentTime = new Date().toLocaleString('zh-CN', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    }).replace(/\//g, '-');
+                    
+                    failedMessage.innerHTML = `
+                        <div class="flex justify-between items-start mb-2">
+                            <div>
+                                <span class="inline-block px-2 py-0.5 bg-blue-100 text-blue-600 text-xs rounded-full mb-1">普通</span>
+                                <h3 class="font-medium">状态更新</h3>
+                            </div>
+                            <span class="text-xs text-gray-500">${currentTime}</span>
+                        </div>
+                        <p class="text-sm text-gray-700 mb-2">${content}</p>
+                        <div class="flex items-center text-xs text-gray-500">
+                            <i class="fas fa-map-marker-alt mr-1"></i>
+                            <span>经度: 114.0579, 纬度: 22.5431</span>
+                        </div>
+                        <div class="flex justify-between items-center mt-2 text-xs">
+                            <span class="text-red-500">
+                                <i class="fas fa-exclamation-circle mr-1"></i>发送失败
+                            </span>
+                            <button class="text-blue-500 retry-btn" data-message-id="${messageId}" data-message-content="${content}">
+                                <i class="fas fa-redo-alt mr-1"></i>重试
+                            </button>
+                        </div>
+                        <div class="mt-2 text-xs text-red-500">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            <span>原因：${randomReason}</span>
+                        </div>
+                    `;
+                    
+                    messageList.insertBefore(failedMessage, messageList.firstChild);
+                    allMessages.unshift(failedMessage);
+                    
+                    // 清空输入
+            document.getElementById('messageContent').value = '';
+            document.getElementById('charCount').textContent = '0/131';
+                    
+                    // 添加重试按钮事件监听
+                    const retryBtn = failedMessage.querySelector('.retry-btn');
+                    addRetryListener(retryBtn, content);
+                }
+        
+        // 为重试按钮添加事件监听
+        function addRetryListener(retryBtn, content) {
+            retryBtn.addEventListener('click', function() {
+                const messageId = this.dataset.messageId;
+                const messageContent = this.dataset.messageContent || content;
+                const messageElement = this.closest('.ios-card');
+                
+                // 开始卫星连接流程进行重试
+                startSatelliteConnectionForRetry(messageContent, messageElement, messageId);
+            });
+        }
+        
+        // 为重试启动卫星连接流程
+        function startSatelliteConnectionForRetry(messageContent, messageElement, messageId) {
+            // 创建卫星连接流程弹窗
+            const satelliteModal = document.createElement('div');
+            satelliteModal.className = 'fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-center';
+            satelliteModal.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 w-80 max-w-sm mx-4">
+                                         <!-- 标题 -->
+                     <div class="text-center mb-6">
+                         <h3 class="text-lg font-semibold text-gray-800">重新发送消息</h3>
+                     </div>
+                    
+                    <!-- 卫星搜索阶段 -->
+                    <div id="retrySearchPhase" class="text-center">
+                        <div class="relative mb-4">
+                            <!-- 卫星图标 -->
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-blue-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-blue-300 rounded-full animate-pulse"></div>
+                                <div class="absolute inset-4 border-4 border-blue-400 rounded-full animate-pulse" style="animation-delay: 0.5s"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-satellite-dish text-2xl text-blue-500"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">重新搜索卫星</h4>
+                        <p class="text-sm text-gray-600 mb-4">正在重新搜索可用卫星...</p>
+                        <div class="flex justify-center mb-4">
+                            <div class="flex space-x-1">
+                                <div class="w-2 h-2 bg-blue-500 rounded-full animate-bounce"></div>
+                                <div class="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                                <div class="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                            </div>
+                        </div>
+                        <!-- 搜索进度 -->
+                        <div class="bg-gray-200 rounded-full h-2 mb-2">
+                            <div id="retrySearchProgress" class="bg-blue-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500">搜索中... <span id="retrySearchTime">0</span>s</p>
+                    </div>
+                    
+                    <!-- 卫星连接阶段 -->
+                    <div id="retryConnectPhase" class="text-center hidden">
+                        <div class="relative mb-4">
+                            <!-- 连接成功动画 -->
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-green-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-green-300 rounded-full"></div>
+                                <div class="absolute inset-4 border-4 border-green-400 rounded-full"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-satellite-dish text-2xl text-green-500"></i>
+                                </div>
+                                <!-- 信号波纹 -->
+                                <div class="absolute -top-2 -right-2">
+                                    <div class="w-4 h-4 bg-green-500 rounded-full animate-ping"></div>
+                                    <div class="w-4 h-4 bg-green-500 rounded-full absolute top-0"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">重新连接成功</h4>
+                        <p class="text-sm text-gray-600 mb-4">信号强度良好，准备重新发送</p>
+                        <div class="flex items-center justify-center mb-4 text-green-600">
+                            <i class="fas fa-check-circle text-lg mr-2"></i>
+                            <span class="text-sm font-medium">连接建立成功</span>
+                        </div>
+                        <div class="bg-green-100 rounded-lg p-3 mb-4">
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-gray-600">信号强度:</span>
+                                <span class="text-green-600 font-medium">良好</span>
+                            </div>
+                            <div class="flex items-center justify-between text-sm mt-1">
+                                <span class="text-gray-600">连接卫星:</span>
+                                <span class="text-green-600 font-medium">北斗-3号</span>
+                            </div>
+                        </div>
+                        <!-- 倒计时 -->
+                        <p class="text-xs text-gray-500"><span id="retryConnectTime">2</span>秒后开始重发</p>
+                    </div>
+                    
+                    <!-- 连接失败阶段 -->
+                    <div id="retryFailPhase" class="text-center hidden">
+                        <div class="relative mb-4">
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-red-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-red-300 rounded-full"></div>
+                                <div class="absolute inset-4 border-4 border-red-400 rounded-full"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-satellite-dish text-2xl text-red-500"></i>
+                                </div>
+                                <!-- 错误标识 -->
+                                <div class="absolute -top-2 -right-2">
+                                    <div class="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-times text-white text-xs"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">重新连接失败</h4>
+                        <p class="text-sm text-gray-600 mb-4" id="retryFailReason">卫星信号仍然较弱</p>
+                        <div class="bg-red-50 border border-red-200 rounded-lg p-3 mb-4">
+                            <div class="flex items-center text-red-600 mb-2">
+                                <i class="fas fa-exclamation-triangle mr-2"></i>
+                                <span class="text-sm font-medium">重试建议</span>
+                            </div>
+                            <ul class="text-xs text-gray-600 space-y-1">
+                                <li>• 尝试移动到更开阔的位置</li>
+                                <li>• 等待几分钟后再次重试</li>
+                                <li>• 检查设备是否正常工作</li>
+                                <li>• 确认北斗卡余额充足</li>
+                            </ul>
+                        </div>
+                        <div class="flex space-x-3">
+                            <button id="retryAgain" class="flex-1 bg-blue-500 text-white py-2 px-4 rounded-lg text-sm font-medium hover:bg-blue-600">
+                                <i class="fas fa-redo-alt mr-1"></i>再次重试
+                            </button>
+                            <button id="cancelRetry" class="flex-1 bg-gray-200 text-gray-700 py-2 px-4 rounded-lg text-sm font-medium hover:bg-gray-300">
+                                取消
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 重新发送中阶段 -->
+                    <div id="retrySendingPhase" class="text-center hidden">
+                        <div class="relative mb-4">
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-blue-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-blue-300 rounded-full animate-spin"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-paper-plane text-2xl text-blue-500"></i>
+                                </div>
+                                <!-- 发送动画 -->
+                                <div class="absolute top-0 right-0">
+                                    <div class="w-3 h-3 bg-blue-500 rounded-full animate-bounce"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">正在重新发送</h4>
+                        <p class="text-sm text-gray-600 mb-4">消息正在通过卫星重新发送...</p>
+                        <div class="bg-gray-200 rounded-full h-2 mb-2">
+                            <div id="retrySendProgress" class="bg-blue-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500">发送进度 <span id="retrySendPercent">0</span>%</p>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(satelliteModal);
+            
+            // 开始重试搜索阶段
+            let searchTime = 0;
+            let searchProgress = 0;
+            
+            const searchTimer = setInterval(() => {
+                searchTime++;
+                searchProgress = Math.min(100, searchTime * 12);
+                
+                document.getElementById('retrySearchTime').textContent = searchTime;
+                document.getElementById('retrySearchProgress').style.width = searchProgress + '%';
+                
+                // 2-6秒后完成搜索
+                if (searchTime >= 2 && Math.random() > 0.6) {
+                    clearInterval(searchTimer);
+                    
+                    // 75%概率搜索成功（重试成功率稍高）
+                    if (Math.random() > 0.25) {
+                        // 搜索成功，进入连接阶段
+                        document.getElementById('retrySearchPhase').classList.add('hidden');
+                        document.getElementById('retryConnectPhase').classList.remove('hidden');
+                        
+                        // 连接成功倒计时
+                        let connectTime = 2;
+                        document.getElementById('retryConnectTime').textContent = connectTime;
+                        
+                        const connectTimer = setInterval(() => {
+                            connectTime--;
+                            if (connectTime > 0) {
+                                document.getElementById('retryConnectTime').textContent = connectTime;
+                            } else {
+                                clearInterval(connectTimer);
+                                // 进入重新发送阶段
+                                startRetrySendingPhase(satelliteModal, messageContent, messageElement, messageId);
+                            }
+                        }, 1000);
+                        
+                    } else {
+                        // 搜索失败
+                        showRetryConnectionFailed(satelliteModal, messageContent, messageElement, messageId);
+                    }
+                } else if (searchTime >= 8) {
+                    // 超时失败
+                    clearInterval(searchTimer);
+                    showRetryConnectionFailed(satelliteModal, messageContent, messageElement, messageId);
+                }
+            }, 1000);
+        }
+        
+        // 显示重试连接失败
+        function showRetryConnectionFailed(modal, messageContent, messageElement, messageId) {
+            const failReasons = [
+                "卫星信号仍然较弱，请移动位置",
+                "设备连接不稳定，请检查设备",
+                "当前时段卫星繁忙，请稍后重试",
+                "天线方向需要调整",
+                "环境干扰较强，影响信号接收"
+            ];
+            const randomReason = failReasons[Math.floor(Math.random() * failReasons.length)];
+            
+            document.getElementById('retrySearchPhase').classList.add('hidden');
+            document.getElementById('retryConnectPhase').classList.add('hidden');
+            document.getElementById('retryFailPhase').classList.remove('hidden');
+            document.getElementById('retryFailReason').textContent = randomReason;
+            
+            // 再次重试按钮
+            document.getElementById('retryAgain').addEventListener('click', function() {
+                document.body.removeChild(modal);
+                startSatelliteConnectionForRetry(messageContent, messageElement, messageId);
+            });
+            
+            // 取消按钮
+            document.getElementById('cancelRetry').addEventListener('click', function() {
+                document.body.removeChild(modal);
+                
+                // 更新失败原因
+                const reasonSpan = messageElement.querySelector('.mt-2.text-xs.text-red-500 span');
+                if (reasonSpan) {
+                    reasonSpan.textContent = '原因：' + randomReason;
+                }
+            });
+        }
+        
+        // 开始重试发送阶段
+        function startRetrySendingPhase(modal, messageContent, messageElement, messageId) {
+            document.getElementById('retryConnectPhase').classList.add('hidden');
+            document.getElementById('retrySendingPhase').classList.remove('hidden');
+            
+            let sendProgress = 0;
+            const sendTimer = setInterval(() => {
+                sendProgress += Math.random() * 18 + 8; // 每次增加8-26%
+                sendProgress = Math.min(100, sendProgress);
+                
+                document.getElementById('retrySendProgress').style.width = sendProgress + '%';
+                document.getElementById('retrySendPercent').textContent = Math.floor(sendProgress);
+                
+                if (sendProgress >= 100) {
+                    clearInterval(sendTimer);
+                    
+                    // 75%概率重发成功（重试成功率稍高）
+                    const isSuccess = Math.random() > 0.25;
+                    
+                setTimeout(() => {
+                        document.body.removeChild(modal);
+                    
+                    if (isSuccess) {
+                            handleRetrySuccess(messageElement, messageId);
+                        } else {
+                            handleRetryFailure(messageElement, messageId);
+                        }
+                    }, 500);
+                }
+            }, 150);
+        }
+        
+        // 处理重试成功
+        function handleRetrySuccess(messageElement, messageId) {
+                        // 更新消息状态为成功
+            const statusSpan = messageElement.querySelector('.text-red-500');
+                        statusSpan.innerHTML = '<i class="fas fa-check-circle mr-1"></i>已发送';
+                        statusSpan.classList.remove('text-red-500');
+                        statusSpan.classList.add('text-green-500');
+                        
+                        // 移除重试按钮和失败原因
+            const retryBtn = messageElement.querySelector('.retry-btn');
+            if (retryBtn) {
+                retryBtn.parentNode.removeChild(retryBtn);
+            }
+                        const failReasonDiv = messageElement.querySelector('.mt-2.text-xs.text-red-500');
+                        if (failReasonDiv) {
+                            failReasonDiv.parentNode.removeChild(failReasonDiv);
+                        }
+                        
+            // 添加卫星发送标识
+                        const infoDiv = document.createElement('span');
+                        infoDiv.className = 'text-gray-500';
+            infoDiv.innerHTML = '<i class="fas fa-satellite-dish mr-1"></i>卫星发送';
+                        messageElement.querySelector('.flex.justify-between.items-center.mt-2.text-xs').appendChild(infoDiv);
+                        
+                        // 更新最后发送时间
+                        lastSentTime = Date.now();
+                        localStorage.setItem('lastSentTime', lastSentTime);
+                        
+                        // 从失败消息列表中移除
+                        let failedMessages = JSON.parse(localStorage.getItem('failedMessages') || '[]');
+                        failedMessages = failedMessages.filter(msg => msg.messageId !== messageId);
+                        localStorage.setItem('failedMessages', JSON.stringify(failedMessages));
+                        
+                        mobileAlert('消息重发成功！');
+        }
+        
+        // 处理重试失败
+        function handleRetryFailure(messageElement, messageId) {
+                        const failReasons = [
+                "卫星信号中断，重发失败",
+                "设备连接异常，请检查设备状态",
+                "北斗卡余额不足，请及时充值",
+                "网络传输超时，请稍后重试",
+                "消息队列繁忙，请稍后重试"
+                        ];
+                        const randomReason = failReasons[Math.floor(Math.random() * failReasons.length)];
+            
+            // 更新失败原因
+                        const reasonSpan = messageElement.querySelector('.mt-2.text-xs.text-red-500 span');
+            if (reasonSpan) {
+                        reasonSpan.textContent = '原因：' + randomReason;
+            }
+                        
+                        // 更新失败消息列表中的原因
+                        let failedMessages = JSON.parse(localStorage.getItem('failedMessages') || '[]');
+                        const msgIndex = failedMessages.findIndex(msg => msg.messageId === messageId);
+                        if (msgIndex !== -1) {
+                            failedMessages[msgIndex].reason = randomReason;
+                            localStorage.setItem('failedMessages', JSON.stringify(failedMessages));
+                        }
+                        
+                        mobileAlert('消息重发失败：' + randomReason);
+        }
+        
+        // 为已有的重试按钮添加事件监听
+        document.querySelectorAll('.retry-btn').forEach(btn => {
+            addRetryListener(btn);
+        });
+        
+        // 添加动画
+        document.styleSheets[0].insertRule(`
+            @keyframes slide-up {
+                from {
+                    transform: translateY(100%);
+                }
+                to {
+                    transform: translateY(0);
+                }
+            }
+        `, 0);
+        
+        document.styleSheets[0].insertRule(`
+            .animate-slide-up {
+                animation: slide-up 0.3s ease-out forwards;
+            }
+        `, 0);
+    </script>
+</body>
+</html> 

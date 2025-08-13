@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 - 个人示位标APP</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="mobile-dialog.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f2f2f7;
+            color: #1c1c1e;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .ios-header {
+            background-color: rgba(255, 255, 255, 0.85);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+        }
+        .ios-card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        .bottom-nav {
+            background-color: rgba(255, 255, 255, 0.85);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+        }
+        .menu-item:not(:last-child) {
+            border-bottom: 1px solid #f2f2f7;
+        }
+        .menu-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .menu-icon.satellite {
+            background: linear-gradient(135deg, #4158D0, #C850C0);
+        }
+        .menu-icon.location {
+            background: linear-gradient(135deg, #43C6AC, #0EA5E9);
+        }
+        .menu-icon.device {
+            background: linear-gradient(135deg, #0080FF, #00B4FF);
+        }
+        .menu-icon.card {
+            background: linear-gradient(135deg, #FF9A9E, #FAD0C4);
+        }
+        .menu-icon.support {
+            background: linear-gradient(135deg, #30CFD0, #330867);
+        }
+        .menu-icon.privacy {
+            background: linear-gradient(135deg, #6B73FF, #000DFF);
+        }
+        .menu-icon.about {
+            background: linear-gradient(135deg, #F6D365, #FDA085);
+        }
+        .logout-btn {
+            background: linear-gradient(135deg, #FF9A9E, #FF3B30);
+            color: white;
+            border-radius: 12px;
+            font-weight: 500;
+        }
+
+        /* 确保hidden类正常工作 */
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="pb-20">
+    <!-- 状态栏 -->
+    <div class="ios-header fixed top-0 left-0 right-0 z-10 px-4 py-3 flex justify-between items-center">
+        <h1 class="text-xl font-semibold">我的</h1>
+        <div></div>
+    </div>
+    
+    <!-- 主内容 -->
+    <div class="pt-16 px-4">
+        <!-- 个人信息卡片 -->
+        <div class="ios-card p-3 mb-6 bg-gradient-to-r from-blue-50 to-indigo-50">
+            <div class="flex items-center">
+                <div class="w-14 h-14 bg-white rounded-full overflow-hidden mr-4 border-2 border-white shadow-md">
+                    <img src="https://images.unsplash.com/photo-1633332755192-727a05c4013d?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8dXNlcnxlbnwwfHwwfHx8MA%3D%3D&auto=format&fit=crop&w=120&q=60" alt="用户头像" class="w-full h-full object-cover" id="profileAvatar">
+                </div>
+                <div class="flex-1">
+                    <h2 class="text-lg font-semibold text-gray-800">张航</h2>
+                    <div class="flex items-center">
+                        <i class="fas fa-phone-alt text-blue-500 text-xs mr-2"></i>
+                        <p class="text-gray-600 text-sm">138****8000</p>
+                    </div>
+                </div>
+                <a href="user-info.html" class="text-blue-500 bg-white p-1.5 rounded-full shadow-sm hover:bg-blue-50 transition-colors">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </div>
+        </div>
+        
+        <!-- 北斗卫星状态 -->
+        <h3 class="text-lg font-semibold mb-2">北斗卫星状态</h3>
+        <div class="ios-card mb-6">
+            <div id="satelliteStatusSection">
+                <!-- 设备未连接时显示 -->
+                <div id="deviceNotConnected" class="p-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h4 class="font-medium">卫星状态</h4>
+                            <p class="text-sm text-gray-500">请先连接设备查看卫星状态</p>
+                        </div>
+                        <a href="bluetooth.html" class="text-blue-500">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- 设备连接后显示 -->
+                <div id="deviceConnected" class="hidden">
+                    <div class="p-4 flex justify-between items-center">
+                        <div class="flex items-center">
+                            <div class="menu-icon satellite mr-3 text-white">
+                                <i class="fas fa-satellite"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-medium">卫星信号</h4>
+                                <p class="text-sm text-gray-500"><span id="satelliteSignalStrength">良好</span> · <span id="satelliteCount">6</span>颗卫星</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4 flex justify-between items-center border-t border-gray-100">
+                        <div class="flex items-center">
+                            <div class="menu-icon location mr-3 text-white">
+                                <i class="fas fa-map-marker-alt"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-medium">当前位置</h4>
+                                <p class="text-sm text-gray-500"><span id="locationCoordinates">N 39° 54' 20" E 116° 23' 29"</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 设备管理 -->
+        <h3 class="text-lg font-semibold mb-2">设备管理</h3>
+        <div class="ios-card mb-6">
+            <div class="menu-item p-4 flex justify-between items-center" id="connectedDeviceItem">
+                <div class="flex items-center">
+                    <div class="menu-icon device mr-3 text-white">
+                        <i class="fas fa-satellite"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-medium" id="profileDeviceName">BD-2023-87654321</h4>
+                        <p class="text-sm text-gray-500" id="profileDeviceStatus">已连接</p>
+                    </div>
+                </div>
+                <a href="device-detail.html" class="text-blue-500">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </div>
+            <div class="menu-item p-4 flex justify-between items-center">
+                <div class="flex items-center">
+                    <div class="menu-icon card mr-3 text-white">
+                        <i class="fas fa-sim-card"></i>
+                    </div>
+                    <div id="beidouCardInfo">
+                        <h4 class="font-medium">北斗卡管理</h4>
+                        <p class="text-sm text-gray-500">已认证 · 剩余<span id="profileMessageCount">1285</span>条消息</p>
+                    </div>
+                </div>
+                <a href="beidou-card.html" class="text-blue-500" id="beidouCardBtn">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+                <span class="text-gray-300 hidden" id="beidouCardStatus">暂无数据</span>
+            </div>
+        </div>
+        
+        <!-- 系统设置 -->
+        <h3 class="text-lg font-semibold mb-2">系统设置</h3>
+        <div class="ios-card mb-6">
+            <div class="menu-item p-4 flex justify-between items-center">
+                <div class="flex items-center">
+                    <div class="menu-icon support mr-3 text-white">
+                        <i class="fas fa-headset"></i>
+                    </div>
+                    <h4 class="font-medium">联系客服</h4>
+                </div>
+                <a href="contact-support.html" class="text-blue-500" id="contactSupportBtn">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </div>
+            <div class="menu-item p-4 flex justify-between items-center">
+                <div class="flex items-center">
+                    <div class="menu-icon privacy mr-3 text-white">
+                        <i class="fas fa-file-alt"></i>
+                    </div>
+                    <h4 class="font-medium">用户协议与隐私政策</h4>
+                </div>
+                <a href="agreement.html" class="text-blue-500">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </div>
+            <div class="p-4 flex justify-between items-center">
+                <div class="flex items-center">
+                    <div class="menu-icon about mr-3 text-white">
+                        <i class="fas fa-info-circle"></i>
+                    </div>
+                    <div>
+                        <h4 class="font-medium">关于</h4>
+                        <p class="text-sm text-gray-500">版本 <span id="appVersion">1.0.0</span> <span id="updateStatus" class="hidden text-blue-500 text-xs">有新版本</span></p>
+                    </div>
+                </div>
+                <a href="about.html" class="text-blue-500" id="aboutBtn">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </div>
+        </div>
+        
+        <!-- 退出登录按钮 -->
+        <div class="mb-8">
+            <button id="logoutBtn" class="w-full py-3.5 logout-btn flex items-center justify-center">
+                <i class="fas fa-sign-out-alt mr-2"></i>
+                退出登录
+            </button>
+        </div>
+    </div>
+    
+    <!-- 底部导航栏 -->
+    <div class="bottom-nav fixed bottom-0 left-0 right-0 flex justify-around items-center py-2 px-4">
+        <a href="index.html" class="flex flex-col items-center py-1 px-3 text-gray-500">
+            <i class="fas fa-home text-xl"></i>
+            <span class="text-xs mt-1">首页</span>
+        </a>
+        <a href="messages.html" class="flex flex-col items-center py-1 px-3 text-gray-500">
+            <i class="fas fa-comment-alt text-xl"></i>
+            <span class="text-xs mt-1">消息</span>
+        </a>
+        <a href="profile.html" class="flex flex-col items-center py-1 px-3 text-blue-500">
+            <i class="fas fa-user text-xl"></i>
+            <span class="text-xs mt-1">我的</span>
+        </a>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const profileDeviceName = document.getElementById('profileDeviceName');
+        const profileMessageCount = document.getElementById('profileMessageCount');
+        const connectedDeviceItem = document.getElementById('connectedDeviceItem');
+        const aboutBtn = document.getElementById('aboutBtn');
+        const contactSupportBtn = document.getElementById('contactSupportBtn');
+        const appVersion = document.getElementById('appVersion');
+        const updateStatus = document.getElementById('updateStatus');
+        
+        // 检查登录状态
+        function checkLoginStatus() {
+            const isLoggedIn = localStorage.getItem('userLoggedIn') === 'true';
+            if (!isLoggedIn) {
+                window.location.href = 'splash.html';
+                return false;
+            }
+            return true;
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // 首先检查登录状态
+            if (!checkLoginStatus()) {
+                return;
+            }
+
+            // 加载保存的头像（如果有）
+            loadUserAvatar();
+
+            // 监听头像更新事件
+            window.addEventListener('avatarUpdated', function(event) {
+                const newAvatarUrl = event.detail.avatarUrl;
+                updateProfileAvatar(newAvatarUrl);
+            });
+
+            // 更新设备连接状态显示
+            updateDeviceConnectionStatus();
+
+            // 检查是否从设备解绑页面跳转过来，如果是则强制刷新状态
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('from') === 'unbind' || document.referrer.includes('device-detail.html')) {
+                console.log('检测到从设备详情页面跳转，强制刷新状态');
+                setTimeout(() => {
+                    updateDeviceConnectionStatus();
+                }, 100);
+            }
+        });
+
+        // 监听页面可见性变化，当页面重新可见时刷新状态
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) {
+                console.log('页面重新可见，刷新设备状态');
+                setTimeout(() => {
+                    updateDeviceConnectionStatus();
+                }, 50);
+            }
+        });
+
+        // 监听页面焦点事件，确保状态及时更新
+        window.addEventListener('focus', function() {
+            console.log('页面获得焦点，刷新设备状态');
+            setTimeout(() => {
+                updateDeviceConnectionStatus();
+            }, 50);
+        });
+
+        // 加载用户头像
+        function loadUserAvatar() {
+            const savedAvatar = localStorage.getItem('userAvatar');
+            if (savedAvatar) {
+                updateProfileAvatar(savedAvatar);
+            }
+        }
+
+        // 更新个人资料页面的头像
+        function updateProfileAvatar(avatarUrl) {
+            const profileAvatar = document.getElementById('profileAvatar');
+            if (profileAvatar && avatarUrl) {
+                profileAvatar.src = avatarUrl;
+
+                // 添加淡入效果
+                profileAvatar.style.opacity = '0';
+                setTimeout(() => {
+                    profileAvatar.style.transition = 'opacity 0.3s ease';
+                    profileAvatar.style.opacity = '1';
+                }, 50);
+            }
+        }
+
+        // 更新设备连接状态显示
+        function updateDeviceConnectionStatus() {
+            // 获取localStorage中的设备连接信息
+            const deviceInfo = localStorage.getItem('connectedDevice') ?
+                JSON.parse(localStorage.getItem('connectedDevice')) : null;
+
+            // 检查设备是否真正连接（设备信息存在且isConnected为true）
+            const isConnected = deviceInfo && deviceInfo.isConnected === true;
+
+            // 强制重置所有状态，确保UI正确更新
+            console.log('强制重置设备状态显示');
+
+            console.log('Profile页面 - 设备连接状态检查:', {
+                deviceInfo: deviceInfo,
+                isConnected: isConnected,
+                timestamp: new Date().toISOString()
+            });
+
+            // 调试：检查关键元素是否存在
+            const deviceNotConnectedEl = document.getElementById('deviceNotConnected');
+            const deviceConnectedEl = document.getElementById('deviceConnected');
+            console.log('关键元素检查:', {
+                deviceNotConnected: deviceNotConnectedEl ? '存在' : '不存在',
+                deviceConnected: deviceConnectedEl ? '存在' : '不存在',
+                profileDeviceName: document.getElementById('profileDeviceName') ? '存在' : '不存在',
+                profileDeviceStatus: document.getElementById('profileDeviceStatus') ? '存在' : '不存在'
+            });
+
+            // 根据连接状态更新设备显示
+            const connectedDeviceItem = document.getElementById('connectedDeviceItem');
+            
+            if (isConnected) {
+                console.log('设备已连接，更新UI状态');
+                // 更新已连接设备信息
+                document.getElementById('profileDeviceName').textContent = deviceInfo.name || deviceInfo.deviceId || 'BD-2023-87654321';
+                document.getElementById('profileDeviceStatus').textContent = '已连接';
+                connectedDeviceItem.querySelector('a').setAttribute('href', 'device-detail.html');
+
+                // 检查认证状态
+                const isAuthenticated = deviceInfo.isAuthenticated !== false && deviceInfo.authStatus !== 'unauthenticated';
+                
+                // 更新北斗卡管理信息
+                if (isAuthenticated) {
+                    document.getElementById('beidouCardInfo').innerHTML = `
+                        <h4 class="font-medium">北斗卡管理</h4>
+                        <p class="text-sm text-gray-500">已认证 · 剩余<span id="profileMessageCount">${deviceInfo.messageCount || deviceInfo.messages || '1285'}</span>条消息</p>
+                    `;
+                    // 已认证状态下点击跳转到北斗卡管理页面
+                    document.getElementById('beidouCardBtn').setAttribute('href', 'beidou-card.html');
+                } else {
+                    document.getElementById('beidouCardInfo').innerHTML = `
+                        <h4 class="font-medium">北斗卡管理</h4>
+                        <p class="text-sm text-orange-500">未认证 · 点击重新认证</p>
+                    `;
+                    // 未认证状态下点击跳转到认证页面
+                    document.getElementById('beidouCardBtn').setAttribute('href', 'setup.html');
+                }
+                
+                // 隐藏北斗卡状态文本，显示按钮
+                document.getElementById('beidouCardStatus').classList.add('hidden');
+                document.getElementById('beidouCardBtn').classList.remove('hidden');
+                
+                // 显示卫星状态详细信息
+                console.log('显示卫星状态详细信息');
+                const deviceNotConnectedEl = document.getElementById('deviceNotConnected');
+                const deviceConnectedEl = document.getElementById('deviceConnected');
+
+                if (deviceNotConnectedEl) {
+                    deviceNotConnectedEl.classList.add('hidden');
+                    console.log('隐藏deviceNotConnected');
+                } else {
+                    console.error('deviceNotConnected元素不存在');
+                }
+
+                if (deviceConnectedEl) {
+                    deviceConnectedEl.classList.remove('hidden');
+                    console.log('显示deviceConnected');
+                } else {
+                    console.error('deviceConnected元素不存在');
+                }
+                
+                // 更新卫星信号和位置信息
+                if (deviceInfo.satelliteInfo) {
+                    document.getElementById('satelliteSignalStrength').textContent = deviceInfo.satelliteInfo.signalStrength || '良好';
+                    document.getElementById('satelliteCount').textContent = deviceInfo.satelliteInfo.count || '6';
+                    document.getElementById('locationCoordinates').textContent = deviceInfo.satelliteInfo.location || 'N 39° 54\' 20" E 116° 23\' 29"';
+                } else {
+                    // 如果没有satelliteInfo，使用默认值
+                    document.getElementById('satelliteSignalStrength').textContent = '良好';
+                    document.getElementById('satelliteCount').textContent = '6';
+                    document.getElementById('locationCoordinates').textContent = 'N 39° 54\' 20" E 116° 23\' 29"';
+                }
+            } else {
+                console.log('设备未连接，更新UI状态');
+                // 显示未连接设备状态
+                document.getElementById('profileDeviceName').textContent = '暂无已连接设备';
+                document.getElementById('profileDeviceStatus').textContent = '请先连接设备';
+                connectedDeviceItem.querySelector('a').setAttribute('href', 'bluetooth.html');
+                
+                // 更新北斗卡管理信息
+                document.getElementById('beidouCardInfo').innerHTML = `
+                    <h4 class="font-medium">北斗卡管理</h4>
+                    <p class="text-sm text-gray-500">请先连接设备查看卡片状态</p>
+                `;
+                
+                // 隐藏北斗卡按钮
+                document.getElementById('beidouCardBtn').classList.add('hidden');
+                
+                // 显示卫星状态未连接提示
+                console.log('显示卫星状态未连接提示');
+                const deviceConnectedEl2 = document.getElementById('deviceConnected');
+                const deviceNotConnectedEl2 = document.getElementById('deviceNotConnected');
+
+                if (deviceConnectedEl2) {
+                    deviceConnectedEl2.classList.add('hidden');
+                    console.log('隐藏deviceConnected');
+                } else {
+                    console.error('deviceConnected元素不存在');
+                }
+
+                if (deviceNotConnectedEl2) {
+                    deviceNotConnectedEl2.classList.remove('hidden');
+                    console.log('显示deviceNotConnected');
+                } else {
+                    console.error('deviceNotConnected元素不存在');
+                }
+            }
+        }
+
+        // 退出登录按钮事件
+            document.getElementById('logoutBtn').addEventListener('click', function() {
+                mobileConfirm('确定要退出登录吗？').then((result) => {
+                if (result) {
+                    // 清除登录状态
+                    localStorage.removeItem('userLoggedIn');
+
+                    // 清除设备连接信息和其他用户数据
+                    localStorage.removeItem('connectedDevice');
+                    localStorage.removeItem('lastSentTime');
+                    localStorage.removeItem('failedMessages');
+
+                    // 清除会话状态，确保下次显示启动页
+                    sessionStorage.removeItem('hasSeenSplash');
+
+                    // 跳转到启动页
+                    window.location.href = 'splash.html';
+                }
+                });
+            });
+        
+        // 关于按钮点击事件
+        aboutBtn.addEventListener('click', function() {
+            // 直接跳转到关于页面
+            window.location.href = 'about.html';
+        });
+        
+        // 联系客服按钮点击事件
+        contactSupportBtn.addEventListener('click', function() {
+            // 直接跳转到联系客服页面
+            window.location.href = 'contact-support.html';
+        });
+
+        // 测试用的辅助函数（开发调试用）
+        window.testProfileDeviceStates = {
+            // 模拟解绑设备状态
+            simulateUnbind: function() {
+                localStorage.removeItem('connectedDevice');
+                console.log('已模拟解绑设备，刷新页面查看效果');
+                location.reload();
+            },
+
+            // 设置为已连接且已认证状态
+            setConnectedAuthenticated: function() {
+                const deviceInfo = {
+                    isConnected: true,
+                    isAuthenticated: true,
+                    authStatus: 'authenticated',
+                    name: 'BD-2023-87654321',
+                    deviceId: 'BD-2023-87654321',
+                    messages: 1285,
+                    messageCount: 1285,
+                    battery: 85,
+                    satelliteCount: '6颗',
+                    satelliteInfo: {
+                        signalStrength: '良好',
+                        count: '6',
+                        location: 'N 39° 54\' 20" E 116° 23\' 29"'
+                    },
+                    timestamp: Date.now()
+                };
+                localStorage.setItem('connectedDevice', JSON.stringify(deviceInfo));
+                console.log('已设置为已连接且已认证状态，刷新页面查看效果');
+                location.reload();
+            },
+
+            // 设置为已连接但未认证状态
+            setConnectedUnauthenticated: function() {
+                const deviceInfo = {
+                    isConnected: true,
+                    isAuthenticated: false,
+                    authStatus: 'unauthenticated',
+                    name: 'BD-2023-87654321',
+                    deviceId: 'BD-2023-87654321',
+                    messages: 0,
+                    messageCount: 0,
+                    battery: 75,
+                    satelliteCount: '5颗',
+                    satelliteInfo: {
+                        signalStrength: '良好',
+                        count: '5',
+                        location: 'N 39° 54\' 20" E 116° 23\' 29"'
+                    },
+                    timestamp: Date.now()
+                };
+                localStorage.setItem('connectedDevice', JSON.stringify(deviceInfo));
+                console.log('已设置为已连接但未认证状态，刷新页面查看效果');
+                location.reload();
+            },
+
+            // 查看当前设备状态
+            checkDeviceStatus: function() {
+                const deviceInfo = localStorage.getItem('connectedDevice') ?
+                    JSON.parse(localStorage.getItem('connectedDevice')) : null;
+                const isConnected = deviceInfo && deviceInfo.isConnected === true;
+
+                console.log('当前设备状态:', {
+                    deviceInfo: deviceInfo,
+                    isConnected: isConnected,
+                    timestamp: new Date().toISOString()
+                });
+                return { deviceInfo, isConnected };
+            },
+
+            // 手动刷新设备状态显示
+            refreshDeviceStatus: function() {
+                updateDeviceConnectionStatus();
+                console.log('已手动刷新设备状态显示');
+            },
+
+            // 强制重置所有状态显示
+            forceResetStatus: function() {
+                console.log('强制重置所有状态显示');
+
+                // 强制显示未连接状态
+                document.getElementById('profileDeviceName').textContent = '暂无已连接设备';
+                document.getElementById('profileDeviceStatus').textContent = '请先连接设备';
+
+                // 强制显示卫星未连接状态
+                const deviceConnectedEl = document.getElementById('deviceConnected');
+                const deviceNotConnectedEl = document.getElementById('deviceNotConnected');
+
+                if (deviceConnectedEl) {
+                    deviceConnectedEl.classList.add('hidden');
+                }
+                if (deviceNotConnectedEl) {
+                    deviceNotConnectedEl.classList.remove('hidden');
+                }
+
+                // 更新北斗卡状态
+                document.getElementById('beidouCardInfo').innerHTML = `
+                    <h4 class="font-medium">北斗卡管理</h4>
+                    <p class="text-sm text-gray-500">请先连接设备查看卡片状态</p>
+                `;
+
+                console.log('状态重置完成');
+            }
+        };
+    </script>
+</body>
+</html>

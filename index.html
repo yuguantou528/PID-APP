@@ -1,0 +1,1987 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>个人示位标APP</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="mobile-dialog.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #2d3748;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+        .status-online {
+            color: #48bb78;
+        }
+        .status-offline {
+            color: #f56565;
+        }
+        .status-low-battery {
+            color: #ed8936;
+        }
+        .ios-header {
+            background: rgba(255, 255, 255, 0.95);
+            -webkit-backdrop-filter: blur(20px);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .sos-button {
+            background: linear-gradient(135deg, #fc8181, #f56565);
+            box-shadow: 0 8px 25px rgba(245, 101, 101, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s, background 0.3s, opacity 0.3s;
+        }
+        .sos-button:active {
+            transform: scale(0.98);
+            box-shadow: 0 4px 15px rgba(245, 101, 101, 0.4);
+        }
+        .sos-button.disabled {
+            background: linear-gradient(135deg, #fed7d7, #fbb6ce);
+            box-shadow: 0 4px 15px rgba(251, 182, 206, 0.3);
+            opacity: 0.7;
+        }
+        .sos-button.disabled:active {
+            transform: none;
+            box-shadow: 0 4px 15px rgba(251, 182, 206, 0.3);
+        }
+        .safe-button {
+            background: linear-gradient(135deg, #48bb78, #38a169);
+            box-shadow: 0 8px 25px rgba(72, 187, 120, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .safe-button:active {
+            transform: scale(0.98);
+            box-shadow: 0 4px 15px rgba(72, 187, 120, 0.4);
+        }
+        .message-button {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .message-button:active {
+            transform: scale(0.98);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        .history-button {
+            background: linear-gradient(135deg, #ffffff, #f7fafc);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid rgba(102, 126, 234, 0.1);
+        }
+        .history-button:active {
+            transform: scale(0.98);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+        }
+        .bottom-nav {
+            background: rgba(255, 255, 255, 0.95);
+            -webkit-backdrop-filter: blur(20px);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.1);
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .ios-card {
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(15px);
+        }
+
+        /* 移动端优化 */
+        @media (max-width: 768px) {
+            .ios-card {
+                background: rgba(255, 255, 255, 0.99);
+                backdrop-filter: blur(20px);
+                border: 1px solid rgba(255, 255, 255, 0.6);
+            }
+        }
+        .ios-card:active {
+            transform: scale(0.99);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+        .device-icon {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s ease;
+        }
+        .device-icon.disconnected {
+            background: linear-gradient(135deg, #fc8181, #f56565);
+            box-shadow: 0 8px 20px rgba(245, 101, 101, 0.4);
+        }
+        .battery-indicator {
+            background: linear-gradient(90deg, #48bb78, #38a169);
+            border-radius: 6px;
+            height: 8px;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(72, 187, 120, 0.3);
+        }
+        .battery-indicator.disconnected {
+            background: linear-gradient(90deg, #fc8181, #f56565);
+            box-shadow: 0 2px 8px rgba(245, 101, 101, 0.3);
+        }
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        /* 断线动画效果 */
+        .device-disconnected {
+            animation: disconnectPulse 2s infinite;
+        }
+
+        @keyframes disconnectPulse {
+            0%, 100% {
+                background-color: rgba(245, 101, 101, 0.1);
+                border-color: #fc8181;
+            }
+            50% {
+                background-color: rgba(245, 101, 101, 0.2);
+                border-color: #f56565;
+            }
+        }
+
+        .disconnect-animation {
+            animation: shake 0.5s ease-in-out;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* 弹窗样式 */
+        .modal-overlay {
+            background-color: rgba(102, 126, 234, 0.2);
+            backdrop-filter: blur(8px);
+        }
+        .modal-content {
+            animation: modalSlideIn 0.3s ease-out;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        .reconnect-button {
+            background: linear-gradient(135deg, #ed8936, #f6ad55);
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(237, 137, 54, 0.3);
+        }
+        .reconnect-button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 25px rgba(237, 137, 54, 0.4);
+        }
+
+        /* 重连动画 */
+        .reconnecting {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* 增强的视觉效果 */
+        .ios-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.12);
+        }
+
+        /* 文字清晰度增强 */
+        .ios-card h2, .ios-card h3, .ios-card span, .ios-card div {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+
+        /* 移动端文字优化 */
+        @media (max-width: 768px) {
+            .ios-card h2, .ios-card h3, .ios-card span, .ios-card div {
+                -webkit-font-smoothing: subpixel-antialiased;
+                font-weight: 500;
+            }
+
+            .ios-card h2 {
+                font-weight: 600;
+                color: #1a202c !important;
+            }
+
+            .ios-card h3 {
+                font-weight: 600;
+                color: #1a202c !important;
+            }
+
+            /* 移动端状态文字加强 */
+            #statusText, #deviceBattery, #cardStatusText, #messageCount, #satelliteCount {
+                color: #2d3748 !important;
+                font-weight: 600 !important;
+            }
+        }
+
+        /* 设备状态表格背景增强 */
+        .bg-gradient-to-r.from-purple-50.to-blue-50 {
+            background: linear-gradient(to right, rgba(237, 233, 254, 0.9), rgba(219, 234, 254, 0.9));
+            backdrop-filter: blur(5px);
+        }
+
+        /* 移动端表格背景优化 */
+        @media (max-width: 768px) {
+            .bg-gradient-to-r.from-purple-50.to-blue-50 {
+                background: linear-gradient(to right, rgba(237, 233, 254, 0.95), rgba(219, 234, 254, 0.95));
+                backdrop-filter: blur(8px);
+            }
+        }
+
+        /* 自定义滚动条 */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(102, 126, 234, 0.3);
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(102, 126, 234, 0.5);
+        }
+
+        /* 高DPI屏幕优化 */
+        @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+            .ios-card {
+                -webkit-transform: translateZ(0);
+                transform: translateZ(0);
+                will-change: transform;
+            }
+
+            .ios-card h2, .ios-card h3, .ios-card span, .ios-card div {
+                -webkit-backface-visibility: hidden;
+                backface-visibility: hidden;
+                -webkit-perspective: 1000;
+                perspective: 1000;
+            }
+        }
+
+        /* 移动端触摸优化 */
+        @media (max-width: 768px) {
+            * {
+                -webkit-touch-callout: none;
+                -webkit-user-select: none;
+                -khtml-user-select: none;
+                -moz-user-select: none;
+                -ms-user-select: none;
+                user-select: none;
+            }
+
+            input, textarea {
+                -webkit-user-select: text;
+                -moz-user-select: text;
+                -ms-user-select: text;
+                user-select: text;
+            }
+
+            /* 移动端字体大小微调 */
+            .ios-card h2 {
+                font-size: 1.125rem;
+                line-height: 1.4;
+            }
+
+            .ios-card h3 {
+                font-size: 1.1rem;
+                line-height: 1.3;
+            }
+
+            .text-sm {
+                font-size: 0.875rem;
+                line-height: 1.25;
+            }
+        }
+    </style>
+</head>
+<body class="pb-20">
+    <!-- 状态栏 -->
+    <div class="ios-header fixed top-0 left-0 right-0 z-10 px-4 py-3 flex justify-between items-center">
+        <h1 class="text-xl font-semibold">首页</h1>
+        <div class="flex items-center space-x-4">
+            <button id="simulateDisconnectBtn" class="text-red-600 text-sm px-3 py-1 bg-red-100 rounded-full hover:bg-red-200 transition-colors">
+                模拟断线
+            </button>
+        </div>
+    </div>
+    
+    <!-- 主内容 -->
+    <div class="pt-16 px-4">
+        <!-- 设备状态卡片 -->
+        <div id="deviceCard" class="ios-card p-5 mb-6 overflow-hidden border-2 border-transparent transition-all duration-300">
+            <div class="flex justify-between items-center mb-3">
+                <h2 class="text-lg font-semibold text-gray-800">我的设备</h2>
+                <a href="bluetooth.html" id="deviceActionBtn" class="text-purple-600 hidden px-3 py-1.5 rounded-full bg-purple-100 flex items-center hover:bg-purple-200 transition-colors"><i class="fas fa-exchange-alt mr-1.5 text-purple-700"></i> <span>切换设备</span></a>
+            </div>
+            
+            <!-- 未连接设备状态 -->
+            <div id="deviceDisconnected" class="flex items-center justify-center py-8">
+                <div class="text-center">
+                    <div class="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4 pulse-animation">
+                        <i class="fas fa-satellite text-gray-400 text-3xl"></i>
+                    </div>
+                    <p class="text-gray-700 mb-3 font-medium">暂无已连接设备</p>
+                    <a href="bluetooth.html" class="text-purple-600 text-sm px-4 py-2 border border-purple-500 rounded-full hover:bg-purple-100 transition-colors">点击搜索并连接设备</a>
+                </div>
+            </div>
+            
+            <!-- 已连接设备状态（初始隐藏） -->
+            <div id="deviceConnected" class="hidden">
+                <div class="flex items-center mb-4">
+                    <div class="w-14 h-14 device-icon rounded-full flex items-center justify-center mr-4" id="deviceIconElement">
+                        <i class="fas fa-satellite text-white text-xl"></i>
+                    </div>
+                    <div class="flex-1">
+                        <h3 class="font-semibold text-lg text-gray-800" id="deviceName">BD-2023-87654321</h3>
+                        <div class="flex items-center">
+                            <span class="status-online mr-1" id="statusIndicator">●</span>
+                            <span class="text-sm text-gray-700 font-medium" id="statusText">工作中</span>
+                            <span class="mx-2 text-gray-400">|</span>
+                            <div class="flex items-center flex-1">
+                                <div class="w-16 h-2 bg-gray-200 rounded-full mr-2 overflow-hidden">
+                                    <div class="battery-indicator h-full" id="batteryIndicator" style="width: 85%;"></div>
+                                </div>
+                                <span class="text-sm text-gray-700 font-medium">电量: <span id="deviceBattery">85</span>%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-gradient-to-r from-purple-50 to-blue-50 p-4 rounded-xl border border-purple-100">
+                    <table class="w-full">
+                        <tbody>
+                            <tr>
+                                <td class="text-center w-1/3 pb-1">
+                                    <div class="text-sm font-semibold text-gray-800">北斗卡状态</div>
+                                </td>
+                                <td class="text-center w-1/3 pb-1">
+                                    <div class="text-sm font-semibold text-gray-800">剩余消息</div>
+                                </td>
+                                <td class="text-center w-1/3 pb-1">
+                                    <div class="text-sm font-semibold text-gray-800">卫星数量</div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="text-center w-1/3" id="cardStatusContainer">
+                                    <div class="flex items-center justify-center">
+                                        <span class="status-online mr-1" id="cardStatusIndicator">●</span>
+                                        <span class="text-sm text-gray-700 font-medium" id="cardStatusText">已认证</span>
+                                        <i class="fas fa-chevron-right text-gray-500 ml-1 hidden" id="cardStatusIcon"></i>
+                                    </div>
+                                </td>
+                                <td class="text-center w-1/3">
+                                    <div class="flex items-center justify-center">
+                                        <i class="fas fa-envelope text-purple-600 mr-1"></i>
+                                        <span class="text-sm text-gray-700 font-medium" id="messageCount">1285条</span>
+                                    </div>
+                                </td>
+                                <td class="text-center w-1/3">
+                                    <div class="flex items-center justify-center">
+                                        <i class="fas fa-satellite text-purple-600 mr-1"></i>
+                                        <span class="text-sm text-gray-700 font-medium" id="satelliteCount">6颗</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 紧急救援功能 -->
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <a href="#" id="sosBtn" class="sos-button rounded-xl p-4 text-white flex flex-col items-center justify-center h-36 relative overflow-hidden transition-opacity duration-300">
+                <div class="absolute inset-0 bg-white opacity-10 rounded-full scale-0 animate-ping" style="animation-duration: 3s; animation-iteration-count: infinite;"></div>
+                <i class="fas fa-exclamation-triangle text-4xl mb-2"></i>
+                <span class="text-lg font-semibold">SOS紧急救援</span>
+                <span class="text-xs opacity-80">发送紧急求救信号</span>
+            </a>
+            <a href="#" id="safeBtn" class="safe-button rounded-xl p-4 text-white flex flex-col items-center justify-center h-36 transition-opacity duration-300">
+                <i class="fas fa-check-circle text-4xl mb-2"></i>
+                <span class="text-lg font-semibold">报平安</span>
+                <span class="text-xs opacity-80">通知联系人您已安全</span>
+            </a>
+        </div>
+        
+        <!-- 其他功能 -->
+        <div class="grid grid-cols-2 gap-4">
+            <a href="#" id="newMessageBtn" class="message-button rounded-xl p-4 text-white flex flex-col items-center justify-center h-36 transition-opacity duration-300">
+                <i class="fas fa-comment-alt text-2xl mb-2"></i>
+                <span class="font-medium">新建消息</span>
+                <span class="text-xs opacity-80">发送自定义消息</span>
+            </a>
+            <a href="messages.html" class="history-button rounded-xl p-4 flex flex-col items-center justify-center h-36">
+                <i class="fas fa-history text-2xl mb-2 text-gray-600"></i>
+                <span class="font-medium text-gray-800">历史消息</span>
+                <span class="text-xs text-gray-500">查看已发送的消息</span>
+            </a>
+        </div>
+    </div>
+    
+    <!-- 底部导航栏 -->
+    <div class="bottom-nav fixed bottom-0 left-0 right-0 flex justify-around items-center py-2 px-4">
+        <a href="index.html" class="flex flex-col items-center py-1 px-3 text-purple-600">
+            <i class="fas fa-home text-xl"></i>
+            <span class="text-xs mt-1">首页</span>
+        </a>
+        <a href="messages.html" class="flex flex-col items-center py-1 px-3 text-gray-500 hover:text-purple-500 transition-colors">
+            <i class="fas fa-comment-alt text-xl"></i>
+            <span class="text-xs mt-1">消息</span>
+        </a>
+        <a href="profile.html" class="flex flex-col items-center py-1 px-3 text-gray-500 hover:text-purple-500 transition-colors">
+            <i class="fas fa-user text-xl"></i>
+            <span class="text-xs mt-1">我的</span>
+        </a>
+    </div>
+
+    <!-- 设备断线弹窗 -->
+    <div id="disconnectModal" class="fixed inset-0 modal-overlay z-50 hidden flex items-center justify-center p-4">
+        <div class="modal-content bg-white rounded-2xl p-6 max-w-sm w-full mx-4 shadow-2xl">
+            <div class="text-center">
+                <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-exclamation-triangle text-red-600 text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-gray-900 mb-2">设备连接已断开</h3>
+                <p class="text-sm text-gray-600 mb-6">检测到与个人示位标设备的连接已断开，正在尝试重新连接...</p>
+
+                <!-- 自动重连状态 -->
+                <div id="autoReconnectStatus" class="flex items-center justify-center mb-6">
+                    <i id="reconnectIcon" class="fas fa-sync-alt text-purple-600 text-xl mr-2" style="animation: spin 1s linear infinite;"></i>
+                    <span id="reconnectStatusText" class="text-purple-600 text-sm">重连中...</span>
+                </div>
+
+                <div class="space-y-3">
+                    <button id="reconnectBtn" class="reconnect-button w-full py-3 px-4 rounded-xl text-white font-medium">
+                        <i class="fas fa-sync-alt mr-2"></i>
+                        手动重连
+                    </button>
+                    <button id="dismissBtn" class="w-full py-3 px-4 rounded-xl bg-gray-100 text-gray-700 font-medium">
+                        稍后处理
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 重连成功提示 -->
+    <div id="reconnectSuccessToast" class="fixed top-20 left-4 right-4 bg-green-600 text-white p-4 rounded-xl flex items-center z-50 hidden shadow-lg">
+        <i class="fas fa-check-circle mr-3"></i>
+        <span>设备重连成功！</span>
+    </div>
+
+    <!-- 新建消息弹窗 -->
+    <div id="newMessageModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-end">
+        <div class="ios-card w-full rounded-t-xl rounded-b-none p-5 animate-slide-up">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-semibold">新建消息</h3>
+                <button id="closeModalBtn" class="text-gray-500 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100" aria-label="关闭">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="newMessageForm">
+                <!-- 接收对象 -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1" for="receiverDevice">接收对象</label>
+                    <div class="ios-input flex items-center px-3 py-3 bg-white border border-gray-200">
+                        <input type="text" id="receiverDevice" class="flex-1 bg-transparent focus:outline-none" value="救援服务中心" readonly title="接收对象">
+                    </div>
+                </div>
+                
+                <!-- 消息内容 -->
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">消息内容</label>
+                    <div class="ios-input px-3 py-3 bg-white border border-gray-200">
+                        <textarea id="messageContent" class="w-full bg-transparent focus:outline-none resize-none" rows="4" placeholder="请输入消息内容，最多131字" title="消息内容"></textarea>
+                    </div>
+                    <div class="text-right text-xs text-gray-500 mt-1" id="charCount">0/131</div>
+                </div>
+                
+                <!-- 频度倒计时 -->
+                <div class="mb-4">
+                    <div class="flex justify-between items-center">
+                        <label class="block text-sm font-medium text-gray-700">消息频度</label>
+                        <span class="text-sm text-purple-600" id="frequencyStatus">可发送</span>
+                    </div>
+                    <div class="mt-1 bg-gray-100 rounded-full h-2">
+                        <div class="bg-purple-500 h-full rounded-full" id="frequencyProgress" style="width: 100%;"></div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">每条北斗短信间隔至少需要30秒</p>
+                </div>
+
+                <!-- 位置信息 -->
+                <div class="mb-6">
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-sm font-medium text-gray-700">位置信息</label>
+                        <label class="inline-flex items-center">
+                            <input type="checkbox" id="locationCheckbox" class="form-checkbox h-4 w-4 text-purple-500" checked title="附带当前位置">
+                            <span class="ml-2 text-sm text-gray-600">附带当前位置</span>
+                        </label>
+                    </div>
+                    <div class="ios-card p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                        <div class="flex items-center text-sm text-gray-700">
+                            <i class="fas fa-map-marker-alt text-red-600 mr-2"></i>
+                            <span>经度: 114.0579, 纬度: 22.5431</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 发送按钮 -->
+                <div class="flex space-x-3">
+                    <button type="button" id="cancelSendBtn" class="flex-1 py-3 border border-gray-300 rounded-xl text-gray-700 font-medium hover:bg-gray-100 transition-colors">取消</button>
+                    <button type="submit" class="flex-1 ios-button py-3 text-white font-medium bg-purple-600 hover:bg-purple-700 transition-colors rounded-xl">发送</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // 检查登录状态
+        function checkLoginStatus() {
+            const isLoggedIn = localStorage.getItem('userLoggedIn') === 'true';
+            if (!isLoggedIn) {
+                window.location.href = 'splash.html';
+                return false;
+            }
+            return true;
+        }
+
+        // 模拟设备连接状态
+        document.addEventListener('DOMContentLoaded', function() {
+            // 首先检查登录状态
+            if (!checkLoginStatus()) {
+                return;
+            }
+            // 获取localStorage中的连接状态
+            const deviceInfo = localStorage.getItem('connectedDevice') ? JSON.parse(localStorage.getItem('connectedDevice')) : null;
+            const isConnected = deviceInfo && deviceInfo.isConnected;
+            
+            const deviceDisconnected = document.getElementById('deviceDisconnected');
+            const deviceConnected = document.getElementById('deviceConnected');
+            const deviceActionBtn = document.getElementById('deviceActionBtn');
+            
+            // 更新设备连接状态显示
+            if (isConnected) {
+                deviceDisconnected.classList.add('hidden');
+                deviceConnected.classList.remove('hidden');
+                deviceActionBtn.classList.remove('hidden');
+                
+                // 检查认证状态
+                const isAuthenticated = deviceInfo.isAuthenticated !== false && deviceInfo.authStatus !== 'unauthenticated';
+                
+                // 更新设备信息
+                document.getElementById('deviceName').textContent = deviceInfo.name || 'BD-2023-87654321';
+                document.getElementById('deviceBattery').textContent = deviceInfo.battery || '85';
+                
+                // 根据认证状态显示消息数量和北斗卡状态
+                const cardStatusContainer = document.getElementById('cardStatusContainer');
+                const cardStatusIndicator = document.getElementById('cardStatusIndicator');
+                const cardStatusText = document.getElementById('cardStatusText');
+                const cardStatusIcon = document.getElementById('cardStatusIcon');
+                
+                if (isAuthenticated) {
+                    document.getElementById('messageCount').textContent = (deviceInfo.messageCount || deviceInfo.messages || '1285') + '条';
+                    
+                    // 已认证状态 - 可点击跳转到北斗卡管理页面
+                    cardStatusIndicator.className = 'status-online mr-1';
+                    cardStatusText.textContent = '已认证';
+                    cardStatusIcon.classList.remove('hidden');
+                    cardStatusIcon.className = 'fas fa-chevron-right text-blue-500 ml-1';
+                    cardStatusContainer.style.cursor = 'pointer';
+                    cardStatusContainer.className = 'text-center w-1/3 hover:bg-blue-100 rounded-lg p-2 transition-colors';
+                    cardStatusContainer.onclick = function() {
+                        window.location.href = 'beidou-card.html';
+                    };
+                } else {
+                    document.getElementById('messageCount').textContent = '0条';
+                    
+                    // 未认证状态 - 可点击跳转到认证页面
+                    cardStatusIndicator.className = 'status-offline mr-1';
+                    cardStatusText.textContent = '未认证';
+                    cardStatusIcon.classList.remove('hidden');
+                    cardStatusIcon.className = 'fas fa-chevron-right text-orange-500 ml-1';
+                    cardStatusContainer.style.cursor = 'pointer';
+                    cardStatusContainer.className = 'text-center w-1/3 hover:bg-blue-100 rounded-lg p-2 transition-colors';
+                    cardStatusContainer.onclick = function() {
+                        window.location.href = 'setup.html';
+                    };
+                }
+                
+                document.getElementById('satelliteCount').textContent = deviceInfo.satelliteCount || '6颗';
+                
+                // 根据认证状态更新按钮状态
+                updateButtonStates(isAuthenticated, true);
+            } else {
+                deviceDisconnected.classList.remove('hidden');
+                deviceConnected.classList.add('hidden');
+                deviceActionBtn.classList.add('hidden');
+
+                // 设备未连接时所有按钮变浅色
+                updateButtonStates(false, false);
+            }
+            
+            // 根据设备连接和认证状态更新按钮状态
+            function updateButtonStates(isAuthenticated, isConnected = true) {
+                const sosButton = document.querySelector('.sos-button');
+                const safeButton = document.querySelector('.safe-button');
+                const newMessageButton = document.getElementById('newMessageBtn');
+
+                if (!isConnected) {
+                    // 设备未连接 - 所有按钮都变浅色
+                    sosButton.classList.add('disabled');
+                    safeButton.style.opacity = '0.5';
+                    safeButton.style.pointerEvents = 'auto'; // 保持可点击以显示提示
+                    newMessageButton.style.opacity = '0.5';
+                    newMessageButton.style.pointerEvents = 'auto'; // 保持可点击以显示提示
+                } else if (isAuthenticated) {
+                    // 已连接且已认证状态 - 所有按钮正常
+                    sosButton.classList.remove('disabled');
+                    safeButton.style.opacity = '1';
+                    safeButton.style.pointerEvents = 'auto';
+                    newMessageButton.style.opacity = '1';
+                    newMessageButton.style.pointerEvents = 'auto';
+                } else {
+                    // 已连接但未认证状态 - SOS正常，其他按钮浅色
+                    sosButton.classList.remove('disabled');
+                    safeButton.style.opacity = '0.5';
+                    safeButton.style.pointerEvents = 'auto'; // 保持可点击以显示提示
+                    newMessageButton.style.opacity = '0.5';
+                    newMessageButton.style.pointerEvents = 'auto'; // 保持可点击以显示提示
+                }
+            }
+            
+            // SOS紧急救援按钮点击事件
+            document.querySelector('.sos-button').addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                // 检查设备连接状态
+                const currentDeviceInfo = localStorage.getItem('connectedDevice') ? 
+                    JSON.parse(localStorage.getItem('connectedDevice')) : null;
+                const currentIsConnected = currentDeviceInfo && currentDeviceInfo.isConnected;
+                
+                if (!currentIsConnected) {
+                    mobileAlert('⚠️ 设备未连接\n\n无法发送SOS紧急求救信号\n请先连接您的个人示位标设备');
+                    return;
+                }
+                
+                                mobileConfirm('🚨 紧急求救 🚨\n\n确认发送SOS紧急救援信号？').then((result) => {
+                    if (result) {
+                        // 开始SOS卫星连接流程
+                        startSatelliteConnectionForSOS();
+                    }
+                });
+            });
+            
+            // 报平安按钮点击事件
+            document.querySelector('.safe-button').addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                // 检查设备连接状态
+                const currentDeviceInfo = localStorage.getItem('connectedDevice') ? 
+                    JSON.parse(localStorage.getItem('connectedDevice')) : null;
+                const currentIsConnected = currentDeviceInfo && currentDeviceInfo.isConnected;
+                
+                if (!currentIsConnected) {
+                    mobileAlert('请先连接设备后再发送报平安信息');
+                    return;
+                }
+                
+                // 检查认证状态
+                const currentIsAuthenticated = currentDeviceInfo.isAuthenticated !== false && currentDeviceInfo.authStatus !== 'unauthenticated';
+                if (!currentIsAuthenticated) {
+                    showSafeAuthenticationRequiredDialog();
+                    return;
+                }
+                
+                                mobileConfirm('确认发送"已获救，无需救援"消息？').then((result) => {
+                    if (result) {
+                        // 开始报平安卫星连接流程
+                        startSatelliteConnectionForSafe();
+                    }
+                });
+            });
+            
+            // 新建消息按钮点击事件
+            document.getElementById('newMessageBtn').addEventListener('click', function(e) {
+                // 检查设备连接状态
+                const currentDeviceInfo = localStorage.getItem('connectedDevice') ? 
+                    JSON.parse(localStorage.getItem('connectedDevice')) : null;
+                const currentIsConnected = currentDeviceInfo && currentDeviceInfo.isConnected;
+                
+                if (!currentIsConnected) {
+                    e.preventDefault();
+                    mobileAlert('请先连接设备后再发送消息');
+                    return;
+                }
+                
+                // 检查认证状态
+                const currentIsAuthenticated = currentDeviceInfo.isAuthenticated !== false && currentDeviceInfo.authStatus !== 'unauthenticated';
+                if (!currentIsAuthenticated) {
+                    e.preventDefault();
+                    showNewMessageAuthenticationRequiredDialog();
+                    return;
+                }
+                
+                // 如果设备已连接且已认证，显示新建消息modal
+                const modal = document.getElementById('newMessageModal');
+                modal.classList.remove('hidden');
+                
+                // 设置接收设备为救援服务中心
+                document.getElementById('receiverDevice').value = "救援服务中心";
+                
+                // 更新频度状态
+                updateFrequencyStatus();
+            });
+            
+            // 关闭modal
+            document.getElementById('closeModalBtn').addEventListener('click', function() {
+                document.getElementById('newMessageModal').classList.add('hidden');
+                document.getElementById('messageContent').value = '';
+            });
+            
+            // 字符计数
+            const messageContent = document.getElementById('messageContent');
+            const charCount = document.getElementById('charCount');
+            
+            messageContent.addEventListener('input', function() {
+                const count = messageContent.value.length;
+                charCount.textContent = count + '/131';
+                
+                if (count > 131) {
+                    charCount.classList.add('text-red-500');
+                    charCount.classList.remove('text-gray-500');
+                } else {
+                    charCount.classList.remove('text-red-500');
+                    charCount.classList.add('text-gray-500');
+                }
+            });
+            
+            // 消息频度控制
+            const frequencyStatus = document.getElementById('frequencyStatus');
+            const frequencyProgress = document.getElementById('frequencyProgress');
+            const sendButton = document.querySelector('button[type="submit"]');
+            let lastSentTime = localStorage.getItem('lastSentTime') ? parseInt(localStorage.getItem('lastSentTime')) : 0;
+            const cooldownPeriod = 30 * 1000; // 30秒冷却时间（毫秒）
+            
+            function updateFrequencyStatus() {
+                const now = Date.now();
+                const timeSinceLastSent = now - lastSentTime;
+                
+                if (timeSinceLastSent >= cooldownPeriod || lastSentTime === 0) {
+                    frequencyStatus.textContent = '可发送';
+                    frequencyStatus.classList.remove('text-red-500');
+                    frequencyStatus.classList.add('text-blue-500');
+                    frequencyProgress.style.width = '100%';
+                    sendButton.disabled = false;
+                    sendButton.classList.remove('bg-gray-400');
+                    sendButton.classList.add('bg-blue-500', 'hover:bg-blue-600');
+                } else {
+                    const remainingTime = cooldownPeriod - timeSinceLastSent;
+                    const remainingSeconds = Math.ceil(remainingTime / 1000);
+                    
+                    frequencyStatus.textContent = `${remainingSeconds}秒后可发送`;
+                    frequencyStatus.classList.remove('text-blue-500');
+                    frequencyStatus.classList.add('text-red-500');
+                    
+                    const progressPercentage = (timeSinceLastSent / cooldownPeriod) * 100;
+                    frequencyProgress.style.width = `${progressPercentage}%`;
+                    
+                    sendButton.disabled = true;
+                    sendButton.classList.remove('bg-blue-500', 'hover:bg-blue-600');
+                    sendButton.classList.add('bg-gray-400');
+                }
+            }
+            
+            // 定期更新频度状态
+            setInterval(updateFrequencyStatus, 1000);
+            
+            // 表单提交事件
+            document.getElementById('newMessageForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const content = messageContent.value.trim();
+                if (!content) {
+                    mobileAlert('请输入消息内容');
+                    return;
+                }
+                
+                if (content.length > 131) {
+                    mobileAlert('消息内容不能超过131个字符');
+                    return;
+                }
+                
+                // 检查是否可以发送
+                if (Date.now() - lastSentTime < cooldownPeriod && lastSentTime !== 0) {
+                    return; // 按钮已禁用，但再次检查以防万一
+                }
+                
+                // 关闭新建消息弹窗
+                        document.getElementById('newMessageModal').classList.add('hidden');
+                
+                // 开始卫星连接流程
+                startSatelliteConnection(content);
+            });
+            
+            // 取消发送按钮
+            document.getElementById('cancelSendBtn').addEventListener('click', function() {
+                document.getElementById('newMessageModal').classList.add('hidden');
+                document.getElementById('messageContent').value = '';
+            });
+
+            // 断线模拟功能
+            initDisconnectSimulation();
+        });
+
+        // 断线模拟功能初始化
+        function initDisconnectSimulation() {
+            // 获取DOM元素
+            const simulateDisconnectBtn = document.getElementById('simulateDisconnectBtn');
+            const deviceCard = document.getElementById('deviceCard');
+            const deviceIconElement = document.getElementById('deviceIconElement');
+            const statusIndicator = document.getElementById('statusIndicator');
+            const statusText = document.getElementById('statusText');
+            const batteryIndicator = document.getElementById('batteryIndicator');
+            const cardStatusIndicator = document.getElementById('cardStatusIndicator');
+            const cardStatusText = document.getElementById('cardStatusText');
+            const satelliteCount = document.getElementById('satelliteCount');
+            const disconnectModal = document.getElementById('disconnectModal');
+            const reconnectBtn = document.getElementById('reconnectBtn');
+            const dismissBtn = document.getElementById('dismissBtn');
+            const reconnectSuccessToast = document.getElementById('reconnectSuccessToast');
+            const autoReconnectStatus = document.getElementById('autoReconnectStatus');
+            const reconnectIcon = document.getElementById('reconnectIcon');
+            const reconnectStatusText = document.getElementById('reconnectStatusText');
+            const sosBtn = document.getElementById('sosBtn');
+            const safeBtn = document.getElementById('safeBtn');
+            const newMessageBtn = document.getElementById('newMessageBtn');
+
+            let isConnected = true;
+            let reconnectAttempts = 0;
+            let reconnectTimer = null;
+
+            // 模拟断线
+            function simulateDisconnect() {
+                if (!isConnected) return;
+
+                isConnected = false;
+                reconnectAttempts = 0;
+
+                // 更新UI状态
+                updateDisconnectedState();
+
+                // 显示断线弹窗
+                disconnectModal.classList.remove('hidden');
+
+                // 重置自动重连状态显示
+                resetAutoReconnectStatus();
+
+                // 开始自动重连尝试
+                startAutoReconnect();
+            }
+
+            // 更新断线状态UI
+            function updateDisconnectedState() {
+                // 添加震动动画
+                if (deviceIconElement) {
+                    deviceIconElement.classList.add('disconnect-animation');
+                }
+
+                // 设备卡片变色和动画
+                if (deviceCard) {
+                    deviceCard.classList.add('device-disconnected');
+                }
+
+                setTimeout(() => {
+                    if (deviceIconElement) {
+                        deviceIconElement.classList.remove('disconnect-animation');
+                        deviceIconElement.classList.add('disconnected');
+                    }
+
+                    // 状态指示器和文本更新
+                    if (statusIndicator) statusIndicator.className = 'status-offline mr-1';
+                    if (statusText) statusText.textContent = '设备离线';
+
+                    // 电池指示器变色
+                    if (batteryIndicator) batteryIndicator.classList.add('disconnected');
+
+                    // 北斗卡状态更新
+                    if (cardStatusIndicator) cardStatusIndicator.className = 'status-offline mr-1';
+                    if (cardStatusText) cardStatusText.textContent = '连接断开';
+
+                    // 卫星数量清零
+                    if (satelliteCount) satelliteCount.textContent = '0颗';
+
+                    // 禁用功能按钮
+                    [sosBtn, safeBtn, newMessageBtn].forEach(btn => {
+                        if (btn) {
+                            btn.style.opacity = '0.5';
+                            btn.style.pointerEvents = 'none';
+                        }
+                    });
+
+                    // 更新模拟按钮
+                    if (simulateDisconnectBtn) {
+                        simulateDisconnectBtn.textContent = '模拟重连';
+                        simulateDisconnectBtn.classList.remove('text-red-500', 'bg-red-50');
+                        simulateDisconnectBtn.classList.add('text-green-500', 'bg-green-50');
+                    }
+                }, 500);
+            }
+
+            // 更新连接状态UI
+            function updateConnectedState() {
+                // 移除断线样式
+                if (deviceCard) deviceCard.classList.remove('device-disconnected');
+                if (deviceIconElement) deviceIconElement.classList.remove('disconnected');
+
+                // 状态指示器和文本恢复
+                if (statusIndicator) statusIndicator.className = 'status-online mr-1';
+                if (statusText) statusText.textContent = '工作中';
+
+                // 电池指示器恢复
+                if (batteryIndicator) batteryIndicator.classList.remove('disconnected');
+
+                // 北斗卡状态恢复
+                if (cardStatusIndicator) cardStatusIndicator.className = 'status-online mr-1';
+                if (cardStatusText) cardStatusText.textContent = '已认证';
+
+                // 卫星数量恢复
+                if (satelliteCount) satelliteCount.textContent = '6颗';
+
+                // 启用功能按钮
+                [sosBtn, safeBtn, newMessageBtn].forEach(btn => {
+                    if (btn) {
+                        btn.style.opacity = '1';
+                        btn.style.pointerEvents = 'auto';
+                    }
+                });
+
+                // 恢复模拟按钮
+                if (simulateDisconnectBtn) {
+                    simulateDisconnectBtn.textContent = '模拟断线';
+                    simulateDisconnectBtn.classList.remove('text-green-500', 'bg-green-50');
+                    simulateDisconnectBtn.classList.add('text-red-500', 'bg-red-50');
+                }
+            }
+
+            // 重置自动重连状态显示
+            function resetAutoReconnectStatus() {
+                if (reconnectIcon) {
+                    reconnectIcon.className = 'fas fa-sync-alt text-blue-500 text-xl mr-2';
+                    reconnectIcon.style.animation = 'spin 1s linear infinite';
+                }
+                if (reconnectStatusText) {
+                    reconnectStatusText.textContent = '重连中...';
+                    reconnectStatusText.className = 'text-blue-500 text-sm';
+                }
+                if (autoReconnectStatus) {
+                    autoReconnectStatus.style.display = 'flex';
+                }
+            }
+
+            // 更新自动重连状态
+            function updateAutoReconnectStatus(attempt, isSuccess = false, isFailed = false) {
+                if (isFailed) {
+                    if (reconnectIcon) {
+                        reconnectIcon.className = 'fas fa-exclamation-triangle text-red-500 text-xl mr-2';
+                        reconnectIcon.style.animation = 'none';
+                    }
+                    if (reconnectStatusText) {
+                        reconnectStatusText.textContent = '重连失败，请手动重连';
+                        reconnectStatusText.className = 'text-red-500 text-sm';
+                    }
+                } else if (isSuccess) {
+                    if (reconnectIcon) {
+                        reconnectIcon.className = 'fas fa-check-circle text-green-500 text-xl mr-2';
+                        reconnectIcon.style.animation = 'none';
+                    }
+                    if (reconnectStatusText) {
+                        reconnectStatusText.textContent = '重连成功！';
+                        reconnectStatusText.className = 'text-green-500 text-sm';
+                    }
+                } else {
+                    if (reconnectStatusText) {
+                        reconnectStatusText.textContent = `第${attempt}次重连中...`;
+                    }
+                }
+            }
+
+            // 开始自动重连
+            function startAutoReconnect() {
+                reconnectTimer = setTimeout(() => {
+                    reconnectAttempts++;
+
+                    // 更新重连状态显示
+                    updateAutoReconnectStatus(reconnectAttempts);
+
+                    if (reconnectAttempts <= 3) {
+                        // 模拟重连成功
+                        if (Math.random() > 0.3) { // 70% 成功率
+                            // 显示成功状态
+                            updateAutoReconnectStatus(reconnectAttempts, true);
+                            setTimeout(() => {
+                                reconnectSuccess();
+                            }, 1000);
+                        } else {
+                            // 重连失败，继续尝试
+                            setTimeout(() => {
+                                startAutoReconnect();
+                            }, 1000);
+                        }
+                    } else {
+                        // 重连失败次数过多，停止自动重连
+                        updateAutoReconnectStatus(reconnectAttempts, false, true);
+                    }
+                }, 2000 + reconnectAttempts * 1000); // 递增延迟
+            }
+
+            // 重连成功
+            function reconnectSuccess() {
+                isConnected = true;
+
+                // 清除重连定时器
+                if (reconnectTimer) {
+                    clearTimeout(reconnectTimer);
+                    reconnectTimer = null;
+                }
+
+                // 隐藏自动重连状态
+                if (autoReconnectStatus) {
+                    autoReconnectStatus.style.display = 'none';
+                }
+
+                // 隐藏断线弹窗
+                if (disconnectModal) disconnectModal.classList.add('hidden');
+
+                // 更新UI状态
+                updateConnectedState();
+
+                // 显示重连成功提示
+                showReconnectSuccessToast();
+            }
+
+            // 显示重连成功提示
+            function showReconnectSuccessToast() {
+                if (reconnectSuccessToast) {
+                    reconnectSuccessToast.classList.remove('hidden');
+                    setTimeout(() => {
+                        reconnectSuccessToast.classList.add('hidden');
+                    }, 3000);
+                }
+            }
+
+            // 事件监听
+            if (simulateDisconnectBtn) {
+                simulateDisconnectBtn.addEventListener('click', () => {
+                    if (isConnected) {
+                        simulateDisconnect();
+                    } else {
+                        reconnectSuccess();
+                    }
+                });
+            }
+
+            if (reconnectBtn) {
+                reconnectBtn.addEventListener('click', () => {
+                    // 清除自动重连定时器
+                    if (reconnectTimer) {
+                        clearTimeout(reconnectTimer);
+                        reconnectTimer = null;
+                    }
+
+                    // 显示手动重连中状态
+                    reconnectBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>连接中...';
+                    reconnectBtn.disabled = true;
+
+                    // 更新自动重连状态显示
+                    if (reconnectIcon) {
+                        reconnectIcon.className = 'fas fa-spinner text-blue-500 text-xl mr-2';
+                        reconnectIcon.style.animation = 'spin 1s linear infinite';
+                    }
+                    if (reconnectStatusText) {
+                        reconnectStatusText.textContent = '手动重连中...';
+                        reconnectStatusText.className = 'text-blue-500 text-sm';
+                    }
+
+                    // 模拟重连过程
+                    setTimeout(() => {
+                        // 显示成功状态
+                        updateAutoReconnectStatus(0, true);
+                        setTimeout(() => {
+                            reconnectSuccess();
+                            reconnectBtn.innerHTML = '<i class="fas fa-sync-alt mr-2"></i>手动重连';
+                            reconnectBtn.disabled = false;
+                        }, 1000);
+                    }, 2000);
+                });
+            }
+
+            if (dismissBtn) {
+                dismissBtn.addEventListener('click', () => {
+                    if (disconnectModal) disconnectModal.classList.add('hidden');
+                    if (reconnectTimer) {
+                        clearTimeout(reconnectTimer);
+                        reconnectTimer = null;
+                    }
+                    // 隐藏自动重连状态
+                    if (autoReconnectStatus) {
+                        autoReconnectStatus.style.display = 'none';
+                    }
+                });
+            }
+
+            // 点击弹窗外部关闭
+            if (disconnectModal) {
+                disconnectModal.addEventListener('click', (e) => {
+                    if (e.target === disconnectModal) {
+                        disconnectModal.classList.add('hidden');
+                    }
+                });
+            }
+
+            // 功能按钮点击事件（断线时提示）
+            [sosBtn, safeBtn, newMessageBtn].forEach(btn => {
+                if (btn) {
+                    btn.addEventListener('click', (e) => {
+                        if (!isConnected) {
+                            e.preventDefault();
+                            mobileAlert('设备未连接，请先重新连接设备后再使用此功能');
+                        }
+                    });
+                }
+            });
+        }
+
+        // 卫星连接流程
+        function startSatelliteConnection(messageContent) {
+            // 创建卫星连接流程弹窗
+            const satelliteModal = document.createElement('div');
+            satelliteModal.className = 'fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-center';
+            satelliteModal.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 w-80 max-w-sm mx-4">
+                                         <!-- 标题 -->
+                     <div class="text-center mb-6">
+                         <h3 class="text-lg font-semibold text-gray-800">卫星通信</h3>
+                     </div>
+                    
+                    <!-- 卫星搜索阶段 -->
+                    <div id="searchPhase" class="text-center">
+                        <div class="relative mb-4">
+                            <!-- 卫星图标 -->
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-blue-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-blue-300 rounded-full animate-pulse"></div>
+                                <div class="absolute inset-4 border-4 border-blue-400 rounded-full animate-pulse" style="animation-delay: 0.5s"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-satellite-dish text-2xl text-blue-500"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">卫星搜索</h4>
+                        <p class="text-sm text-gray-600 mb-4">请保持设备朝向天空，正在搜索卫星...</p>
+                        <div class="flex justify-center mb-4">
+                            <div class="flex space-x-1">
+                                <div class="w-2 h-2 bg-blue-500 rounded-full animate-bounce"></div>
+                                <div class="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                                <div class="w-2 h-2 bg-blue-500 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                            </div>
+                        </div>
+                        <!-- 搜索进度 -->
+                        <div class="bg-gray-200 rounded-full h-2 mb-2">
+                            <div id="searchProgress" class="bg-blue-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500">搜索中... <span id="searchTime">0</span>s</p>
+                    </div>
+                    
+                    <!-- 卫星连接阶段 -->
+                    <div id="connectPhase" class="text-center hidden">
+                        <div class="relative mb-4">
+                            <!-- 连接成功动画 -->
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-green-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-green-300 rounded-full"></div>
+                                <div class="absolute inset-4 border-4 border-green-400 rounded-full"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-satellite-dish text-2xl text-green-500"></i>
+                                </div>
+                                <!-- 信号波纹 -->
+                                <div class="absolute -top-2 -right-2">
+                                    <div class="w-4 h-4 bg-green-500 rounded-full animate-ping"></div>
+                                    <div class="w-4 h-4 bg-green-500 rounded-full absolute top-0"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">卫星连接成功</h4>
+                        <p class="text-sm text-gray-600 mb-4">信号强度良好，准备发送消息</p>
+                        <div class="flex items-center justify-center mb-4 text-green-600">
+                            <i class="fas fa-check-circle text-lg mr-2"></i>
+                            <span class="text-sm font-medium">连接建立成功</span>
+                        </div>
+                        <div class="bg-green-100 rounded-lg p-3 mb-4">
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-gray-600">信号强度:</span>
+                                <span class="text-green-600 font-medium">优秀</span>
+                            </div>
+                            <div class="flex items-center justify-between text-sm mt-1">
+                                <span class="text-gray-600">连接卫星:</span>
+                                <span class="text-green-600 font-medium">北斗-3号</span>
+                            </div>
+                        </div>
+                        <!-- 倒计时 -->
+                        <p class="text-xs text-gray-500"><span id="connectTime">3</span>秒后开始发送</p>
+                    </div>
+                    
+                    <!-- 连接失败阶段 -->
+                    <div id="failPhase" class="text-center hidden">
+                        <div class="relative mb-4">
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-red-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-red-300 rounded-full"></div>
+                                <div class="absolute inset-4 border-4 border-red-400 rounded-full"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-satellite-dish text-2xl text-red-500"></i>
+                                </div>
+                                <!-- 错误标识 -->
+                                <div class="absolute -top-2 -right-2">
+                                    <div class="w-6 h-6 bg-red-500 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-times text-white text-xs"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">连接失败</h4>
+                        <p class="text-sm text-gray-600 mb-4" id="failReason">卫星信号弱，请移动到开阔区域</p>
+                        <div class="bg-red-50 border border-red-200 rounded-lg p-3 mb-4">
+                            <div class="flex items-center text-red-600 mb-2">
+                                <i class="fas fa-exclamation-triangle mr-2"></i>
+                                <span class="text-sm font-medium">连接建议</span>
+                            </div>
+                            <ul class="text-xs text-gray-600 space-y-1">
+                                <li>• 移动到开阔的户外区域</li>
+                                <li>• 确保设备天线朝向天空</li>
+                                <li>• 避开高楼大厦和密集树林</li>
+                                <li>• 检查设备电量是否充足</li>
+                            </ul>
+                        </div>
+                        <div class="flex space-x-3">
+                            <button id="retryConnect" class="flex-1 bg-blue-500 text-white py-2 px-4 rounded-lg text-sm font-medium hover:bg-blue-600">
+                                <i class="fas fa-redo-alt mr-1"></i>重新连接
+                            </button>
+                            <button id="cancelConnect" class="flex-1 bg-gray-200 text-gray-700 py-2 px-4 rounded-lg text-sm font-medium hover:bg-gray-300">
+                                取消
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 发送中阶段 -->
+                    <div id="sendingPhase" class="text-center hidden">
+                        <div class="relative mb-4">
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-blue-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-blue-300 rounded-full animate-spin"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-paper-plane text-2xl text-blue-500"></i>
+                                </div>
+                                <!-- 发送动画 -->
+                                <div class="absolute top-0 right-0">
+                                    <div class="w-3 h-3 bg-blue-500 rounded-full animate-bounce"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">正在发送</h4>
+                        <p class="text-sm text-gray-600 mb-4">消息正在通过卫星发送...</p>
+                        <div class="bg-gray-200 rounded-full h-2 mb-2">
+                            <div id="sendProgress" class="bg-blue-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500">发送进度 <span id="sendPercent">0</span>%</p>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(satelliteModal);
+            
+            // 开始搜索阶段
+            let searchTime = 0;
+            let searchProgress = 0;
+            
+            const searchTimer = setInterval(() => {
+                searchTime++;
+                searchProgress = Math.min(100, searchTime * 10);
+                
+                document.getElementById('searchTime').textContent = searchTime;
+                document.getElementById('searchProgress').style.width = searchProgress + '%';
+                
+                // 3-8秒后完成搜索
+                if (searchTime >= 3 && Math.random() > 0.7) {
+                    clearInterval(searchTimer);
+                    
+                    // 80%概率搜索成功
+                    if (Math.random() > 0.2) {
+                        // 搜索成功，进入连接阶段
+                        document.getElementById('searchPhase').classList.add('hidden');
+                        document.getElementById('connectPhase').classList.remove('hidden');
+                        
+                        // 连接成功倒计时
+                        let connectTime = 3;
+                        document.getElementById('connectTime').textContent = connectTime;
+                        
+                        const connectTimer = setInterval(() => {
+                            connectTime--;
+                            if (connectTime > 0) {
+                                document.getElementById('connectTime').textContent = connectTime;
+                            } else {
+                                clearInterval(connectTimer);
+                                // 进入发送阶段
+                                startSendingPhase(satelliteModal, messageContent);
+                            }
+                        }, 1000);
+                        
+                    } else {
+                        // 搜索失败
+                        showConnectionFailed(satelliteModal, messageContent);
+                    }
+                } else if (searchTime >= 10) {
+                    // 超时失败
+                    clearInterval(searchTimer);
+                    showConnectionFailed(satelliteModal, messageContent);
+                }
+            }, 1000);
+        }
+        
+        // 显示连接失败
+        function showConnectionFailed(modal, messageContent) {
+            const failReasons = [
+                "卫星信号弱，请移动到开阔区域",
+                "设备天线角度不正确，请调整朝向天空",
+                "当前区域卫星覆盖不佳，请稍后重试",
+                "设备电量不足，请充电后重试",
+                "天气影响信号接收，请等待天气好转"
+            ];
+            const randomReason = failReasons[Math.floor(Math.random() * failReasons.length)];
+            
+            document.getElementById('searchPhase').classList.add('hidden');
+            document.getElementById('connectPhase').classList.add('hidden');
+            document.getElementById('failPhase').classList.remove('hidden');
+            document.getElementById('failReason').textContent = randomReason;
+            
+            // 重新连接按钮
+            document.getElementById('retryConnect').addEventListener('click', function() {
+                document.body.removeChild(modal);
+                startSatelliteConnection(messageContent);
+            });
+            
+            // 取消按钮
+            document.getElementById('cancelConnect').addEventListener('click', function() {
+                document.body.removeChild(modal);
+                // 重新打开新建消息弹窗
+                document.getElementById('newMessageModal').classList.remove('hidden');
+                updateFrequencyStatus();
+            });
+        }
+        
+        // 开始发送阶段
+        function startSendingPhase(modal, messageContent) {
+            document.getElementById('connectPhase').classList.add('hidden');
+            document.getElementById('sendingPhase').classList.remove('hidden');
+            
+            let sendProgress = 0;
+            const sendTimer = setInterval(() => {
+                sendProgress += Math.random() * 15 + 5; // 每次增加5-20%
+                sendProgress = Math.min(100, sendProgress);
+                
+                document.getElementById('sendProgress').style.width = sendProgress + '%';
+                document.getElementById('sendPercent').textContent = Math.floor(sendProgress);
+                
+                if (sendProgress >= 100) {
+                    clearInterval(sendTimer);
+                    
+                    // 90%概率发送成功
+                    const isSuccess = Math.random() > 0.1;
+                    
+                    setTimeout(() => {
+                        document.body.removeChild(modal);
+                        
+                        if (isSuccess) {
+                            handleSendSuccess(messageContent);
+                        } else {
+                            handleSendFailure(messageContent);
+                        }
+                    }, 500);
+                }
+            }, 200);
+        }
+        
+        // 处理发送成功
+        function handleSendSuccess(content) {
+            // 更新最后发送时间
+            lastSentTime = Date.now();
+            localStorage.setItem('lastSentTime', lastSentTime);
+            
+            mobileAlert('消息已成功发送！');
+            
+            // 清空输入
+            document.getElementById('messageContent').value = '';
+            document.getElementById('charCount').textContent = '0/131';
+        }
+        
+        // 处理发送失败
+        function handleSendFailure(content) {
+            const failReasons = [
+                "卫星信号中断，消息发送失败",
+                "设备连接异常，请检查设备状态", 
+                "北斗卡余额不足，请及时充值",
+                "网络传输超时，请稍后重试",
+                "消息队列已满，请稍后重试"
+            ];
+            const randomReason = failReasons[Math.floor(Math.random() * failReasons.length)];
+            const messageId = 'failed-message-' + Date.now();
+            
+            mobileAlert('消息发送失败：' + randomReason);
+            
+            // 保存失败消息到localStorage，供消息页面显示
+            const failedMessages = localStorage.getItem('failedMessages') ? 
+                JSON.parse(localStorage.getItem('failedMessages')) : [];
+            
+            failedMessages.push({
+                messageId: messageId,
+                content: content,
+                timestamp: Date.now(),
+                reason: randomReason
+            });
+            
+            localStorage.setItem('failedMessages', JSON.stringify(failedMessages));
+            
+            // 清空输入
+            document.getElementById('messageContent').value = '';
+            document.getElementById('charCount').textContent = '0/131';
+        }
+
+        // SOS卫星连接流程
+        function startSatelliteConnectionForSOS() {
+            // 创建卫星连接流程弹窗
+            const satelliteModal = document.createElement('div');
+            satelliteModal.className = 'fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-center';
+            satelliteModal.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 w-80 max-w-sm mx-4">
+                    <!-- 标题 -->
+                    <div class="text-center mb-6">
+                        <h3 class="text-lg font-semibold text-red-600">🚨 SOS紧急求救</h3>
+                    </div>
+                    
+                    <!-- 卫星搜索阶段 -->
+                    <div id="sosSearchPhase" class="text-center">
+                        <div class="relative mb-4">
+                            <!-- 卫星图标 -->
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-red-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-red-300 rounded-full animate-pulse"></div>
+                                <div class="absolute inset-4 border-4 border-red-400 rounded-full animate-pulse" style="animation-delay: 0.5s"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-satellite-dish text-2xl text-red-500"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">搜索救援卫星</h4>
+                        <p class="text-sm text-gray-600 mb-4">正在搜索最近的救援卫星...</p>
+                        <div class="flex justify-center mb-4">
+                            <div class="flex space-x-1">
+                                <div class="w-2 h-2 bg-red-500 rounded-full animate-bounce"></div>
+                                <div class="w-2 h-2 bg-red-500 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                                <div class="w-2 h-2 bg-red-500 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                            </div>
+                        </div>
+                        <!-- 搜索进度 -->
+                        <div class="bg-gray-200 rounded-full h-2 mb-2">
+                            <div id="sosSearchProgress" class="bg-red-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500">搜索中... <span id="sosSearchTime">0</span>s</p>
+                    </div>
+                    
+                    <!-- 卫星连接阶段 -->
+                    <div id="sosConnectPhase" class="text-center hidden">
+                        <div class="relative mb-4">
+                            <!-- 连接成功动画 -->
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-green-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-green-300 rounded-full"></div>
+                                <div class="absolute inset-4 border-4 border-green-400 rounded-full"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-satellite-dish text-2xl text-green-500"></i>
+                                </div>
+                                <!-- 信号波纹 -->
+                                <div class="absolute -top-2 -right-2">
+                                    <div class="w-4 h-4 bg-green-500 rounded-full animate-ping"></div>
+                                    <div class="w-4 h-4 bg-green-500 rounded-full absolute top-0"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">救援卫星连接成功</h4>
+                        <p class="text-sm text-gray-600 mb-4">已连接到救援中心，准备发送求救信号</p>
+                        <div class="flex items-center justify-center mb-4 text-green-600">
+                            <i class="fas fa-check-circle text-lg mr-2"></i>
+                            <span class="text-sm font-medium">救援通道已建立</span>
+                        </div>
+                        <div class="bg-green-100 rounded-lg p-3 mb-4">
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-gray-600">信号强度:</span>
+                                <span class="text-green-600 font-medium">优秀</span>
+                            </div>
+                            <div class="flex items-center justify-between text-sm mt-1">
+                                <span class="text-gray-600">救援中心:</span>
+                                <span class="text-green-600 font-medium">海上搜救中心</span>
+                            </div>
+                        </div>
+                        <!-- 倒计时 -->
+                        <p class="text-xs text-gray-500"><span id="sosConnectTime">2</span>秒后发送求救信号</p>
+                    </div>
+                    
+                    <!-- 发送中阶段 -->
+                    <div id="sosSendingPhase" class="text-center hidden">
+                        <div class="relative mb-4">
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-red-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-red-300 rounded-full animate-spin"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-exclamation-triangle text-2xl text-red-500"></i>
+                                </div>
+                                <!-- 发送动画 -->
+                                <div class="absolute top-0 right-0">
+                                    <div class="w-3 h-3 bg-red-500 rounded-full animate-bounce"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">正在发送SOS信号</h4>
+                        <p class="text-sm text-gray-600 mb-4">紧急求救信号正在发送...</p>
+                        <div class="bg-gray-200 rounded-full h-2 mb-2">
+                            <div id="sosSendProgress" class="bg-red-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500">发送进度 <span id="sosSendPercent">0</span>%</p>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(satelliteModal);
+            
+            // 开始搜索阶段
+            let searchTime = 0;
+            let searchProgress = 0;
+            
+            const searchTimer = setInterval(() => {
+                searchTime++;
+                searchProgress = Math.min(100, searchTime * 15);
+                
+                document.getElementById('sosSearchTime').textContent = searchTime;
+                document.getElementById('sosSearchProgress').style.width = searchProgress + '%';
+                
+                // 2-5秒后完成搜索（SOS优先级高，搜索更快）
+                if (searchTime >= 2 && Math.random() > 0.8) {
+                    clearInterval(searchTimer);
+                    
+                    // 95%概率搜索成功（SOS成功率更高）
+                    if (Math.random() > 0.05) {
+                        // 搜索成功，进入连接阶段
+                        document.getElementById('sosSearchPhase').classList.add('hidden');
+                        document.getElementById('sosConnectPhase').classList.remove('hidden');
+                        
+                        // 连接成功倒计时
+                        let connectTime = 2;
+                        document.getElementById('sosConnectTime').textContent = connectTime;
+                        
+                        const connectTimer = setInterval(() => {
+                            connectTime--;
+                            if (connectTime > 0) {
+                                document.getElementById('sosConnectTime').textContent = connectTime;
+                            } else {
+                                clearInterval(connectTimer);
+                                // 进入发送阶段
+                                startSOSSendingPhase(satelliteModal);
+                            }
+                        }, 1000);
+                        
+                    } else {
+                        // 搜索失败（极少情况）
+                        document.body.removeChild(satelliteModal);
+                        mobileAlert('⚠️ 卫星连接失败\n\n请移动到更开阔的区域重试');
+                    }
+                } else if (searchTime >= 8) {
+                    // 超时失败
+                    clearInterval(searchTimer);
+                    document.body.removeChild(satelliteModal);
+                    mobileAlert('⚠️ 卫星连接超时\n\n请移动到更开阔的区域重试');
+                }
+            }, 1000);
+        }
+
+        // 开始SOS发送阶段
+        function startSOSSendingPhase(modal) {
+            document.getElementById('sosConnectPhase').classList.add('hidden');
+            document.getElementById('sosSendingPhase').classList.remove('hidden');
+            
+            let sendProgress = 0;
+            const sendTimer = setInterval(() => {
+                sendProgress += Math.random() * 20 + 10; // 每次增加10-30%（SOS发送更快）
+                sendProgress = Math.min(100, sendProgress);
+                
+                document.getElementById('sosSendProgress').style.width = sendProgress + '%';
+                document.getElementById('sosSendPercent').textContent = Math.floor(sendProgress);
+                
+                if (sendProgress >= 100) {
+                    clearInterval(sendTimer);
+                    
+                    setTimeout(() => {
+                        document.body.removeChild(modal);
+                        mobileAlert('✅ SOS信号发送成功！\n📍 您的精确位置已发送');
+                    }, 500);
+                }
+            }, 150);
+        }
+
+        // 报平安卫星连接流程
+        function startSatelliteConnectionForSafe() {
+            // 创建卫星连接流程弹窗
+            const satelliteModal = document.createElement('div');
+            satelliteModal.className = 'fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-center';
+            satelliteModal.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 w-80 max-w-sm mx-4">
+                    <!-- 标题 -->
+                    <div class="text-center mb-6">
+                        <h3 class="text-lg font-semibold text-green-600">✅ 报平安</h3>
+                    </div>
+                    
+                    <!-- 卫星搜索阶段 -->
+                    <div id="safeSearchPhase" class="text-center">
+                        <div class="relative mb-4">
+                            <!-- 卫星图标 -->
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-green-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-green-300 rounded-full animate-pulse"></div>
+                                <div class="absolute inset-4 border-4 border-green-400 rounded-full animate-pulse" style="animation-delay: 0.5s"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-satellite-dish text-2xl text-green-500"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">搜索通信卫星</h4>
+                        <p class="text-sm text-gray-600 mb-4">正在搜索可用的通信卫星...</p>
+                        <div class="flex justify-center mb-4">
+                            <div class="flex space-x-1">
+                                <div class="w-2 h-2 bg-green-500 rounded-full animate-bounce"></div>
+                                <div class="w-2 h-2 bg-green-500 rounded-full animate-bounce" style="animation-delay: 0.1s"></div>
+                                <div class="w-2 h-2 bg-green-500 rounded-full animate-bounce" style="animation-delay: 0.2s"></div>
+                            </div>
+                        </div>
+                        <!-- 搜索进度 -->
+                        <div class="bg-gray-200 rounded-full h-2 mb-2">
+                            <div id="safeSearchProgress" class="bg-green-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500">搜索中... <span id="safeSearchTime">0</span>s</p>
+                    </div>
+                    
+                    <!-- 卫星连接阶段 -->
+                    <div id="safeConnectPhase" class="text-center hidden">
+                        <div class="relative mb-4">
+                            <!-- 连接成功动画 -->
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-green-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-green-300 rounded-full"></div>
+                                <div class="absolute inset-4 border-4 border-green-400 rounded-full"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-satellite-dish text-2xl text-green-500"></i>
+                                </div>
+                                <!-- 信号波纹 -->
+                                <div class="absolute -top-2 -right-2">
+                                    <div class="w-4 h-4 bg-green-500 rounded-full animate-ping"></div>
+                                    <div class="w-4 h-4 bg-green-500 rounded-full absolute top-0"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">卫星连接成功</h4>
+                        <p class="text-sm text-gray-600 mb-4">已连接到通信中心，准备发送平安信息</p>
+                        <div class="flex items-center justify-center mb-4 text-green-600">
+                            <i class="fas fa-check-circle text-lg mr-2"></i>
+                            <span class="text-sm font-medium">通信通道已建立</span>
+                        </div>
+                        <div class="bg-green-100 rounded-lg p-3 mb-4">
+                            <div class="flex items-center justify-between text-sm">
+                                <span class="text-gray-600">信号强度:</span>
+                                <span class="text-green-600 font-medium">良好</span>
+                            </div>
+                            <div class="flex items-center justify-between text-sm mt-1">
+                                <span class="text-gray-600">连接卫星:</span>
+                                <span class="text-green-600 font-medium">北斗-3号</span>
+                            </div>
+                        </div>
+                        <!-- 倒计时 -->
+                        <p class="text-xs text-gray-500"><span id="safeConnectTime">3</span>秒后发送平安信息</p>
+                    </div>
+                    
+                    <!-- 发送中阶段 -->
+                    <div id="safeSendingPhase" class="text-center hidden">
+                        <div class="relative mb-4">
+                            <div class="w-24 h-24 mx-auto mb-4 relative">
+                                <div class="absolute inset-0 border-4 border-green-200 rounded-full"></div>
+                                <div class="absolute inset-2 border-4 border-green-300 rounded-full animate-spin"></div>
+                                <div class="absolute inset-0 flex items-center justify-center">
+                                    <i class="fas fa-check-circle text-2xl text-green-500"></i>
+                                </div>
+                                <!-- 发送动画 -->
+                                <div class="absolute top-0 right-0">
+                                    <div class="w-3 h-3 bg-green-500 rounded-full animate-bounce"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="text-base font-medium text-gray-800 mb-2">正在发送平安信息</h4>
+                        <p class="text-sm text-gray-600 mb-4">平安信息正在发送...</p>
+                        <div class="bg-gray-200 rounded-full h-2 mb-2">
+                            <div id="safeSendProgress" class="bg-green-500 h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500">发送进度 <span id="safeSendPercent">0</span>%</p>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(satelliteModal);
+            
+            // 开始搜索阶段
+            let searchTime = 0;
+            let searchProgress = 0;
+            
+            const searchTimer = setInterval(() => {
+                searchTime++;
+                searchProgress = Math.min(100, searchTime * 12);
+                
+                document.getElementById('safeSearchTime').textContent = searchTime;
+                document.getElementById('safeSearchProgress').style.width = searchProgress + '%';
+                
+                // 3-6秒后完成搜索
+                if (searchTime >= 3 && Math.random() > 0.7) {
+                    clearInterval(searchTimer);
+                    
+                    // 85%概率搜索成功
+                    if (Math.random() > 0.15) {
+                        // 搜索成功，进入连接阶段
+                        document.getElementById('safeSearchPhase').classList.add('hidden');
+                        document.getElementById('safeConnectPhase').classList.remove('hidden');
+                        
+                        // 连接成功倒计时
+                        let connectTime = 3;
+                        document.getElementById('safeConnectTime').textContent = connectTime;
+                        
+                        const connectTimer = setInterval(() => {
+                            connectTime--;
+                            if (connectTime > 0) {
+                                document.getElementById('safeConnectTime').textContent = connectTime;
+                            } else {
+                                clearInterval(connectTimer);
+                                // 进入发送阶段
+                                startSafeSendingPhase(satelliteModal);
+                            }
+                        }, 1000);
+                        
+                    } else {
+                        // 搜索失败
+                        document.body.removeChild(satelliteModal);
+                        mobileAlert('⚠️ 卫星连接失败\n\n请移动到更开阔的区域重试');
+                    }
+                } else if (searchTime >= 8) {
+                    // 超时失败
+                    clearInterval(searchTimer);
+                    document.body.removeChild(satelliteModal);
+                    mobileAlert('⚠️ 卫星连接超时\n\n请移动到更开阔的区域重试');
+                }
+            }, 1000);
+        }
+
+        // 开始报平安发送阶段
+        function startSafeSendingPhase(modal) {
+            document.getElementById('safeConnectPhase').classList.add('hidden');
+            document.getElementById('safeSendingPhase').classList.remove('hidden');
+            
+            let sendProgress = 0;
+            const sendTimer = setInterval(() => {
+                sendProgress += Math.random() * 15 + 8; // 每次增加8-23%
+                sendProgress = Math.min(100, sendProgress);
+                
+                document.getElementById('safeSendProgress').style.width = sendProgress + '%';
+                document.getElementById('safeSendPercent').textContent = Math.floor(sendProgress);
+                
+                if (sendProgress >= 100) {
+                    clearInterval(sendTimer);
+                    
+                    setTimeout(() => {
+                        document.body.removeChild(modal);
+                        mobileAlert('✅ 报平安信息发送成功！\n🛡️ 您已标记为安全状态');
+                    }, 500);
+                }
+            }, 180);
+        }
+
+        // 显示报平安认证要求对话框
+        function showSafeAuthenticationRequiredDialog() {
+            const title = '北斗卡未认证';
+            const message = '请先完成北斗卡认证后再发送报平安消息。\n\n只有认证后才可以发送报平安信息。\n\n是否前往认证页面？';
+
+            mobileConfirm(message, title).then((result) => {
+                if (result) {
+                    // 用户点击确定（去认证），跳转到北斗卡认证页面
+                    redirectToAuthentication();
+                }
+                // 用户点击取消，什么都不做，对话框自动关闭
+            });
+        }
+
+        // 显示新建消息认证要求对话框
+        function showNewMessageAuthenticationRequiredDialog() {
+            const title = '北斗卡未认证';
+            const message = '请先完成北斗卡认证后再发送自定义消息。\n\n只有认证后才可以新建消息。\n\n是否前往认证页面？';
+
+            mobileConfirm(message, title).then((result) => {
+                if (result) {
+                    // 用户点击确定（去认证），跳转到北斗卡认证页面
+                    redirectToAuthentication();
+                }
+                // 用户点击取消，什么都不做，对话框自动关闭
+            });
+        }
+
+        // 跳转到认证页面（与messages.html中的逻辑保持一致）
+        function redirectToAuthentication() {
+            // 检查设备信息以确定跳转目标
+            const deviceInfo = localStorage.getItem('connectedDevice') ?
+                JSON.parse(localStorage.getItem('connectedDevice')) : null;
+
+            if (deviceInfo && deviceInfo.isConnected) {
+                // 设备已连接但未认证，根据具体情况跳转
+                if (deviceInfo.authStatus === 'unauthenticated' || deviceInfo.isAuthenticated === false) {
+                    // 明确未认证状态，跳转到设置页面进行认证
+                    console.log('跳转到设置页面进行北斗卡认证');
+                    window.location.href = 'setup.html';
+                } else {
+                    // 认证状态不明确，跳转到北斗卡管理页面
+                    console.log('跳转到北斗卡管理页面');
+                    window.location.href = 'beidou-card.html';
+                }
+            } else {
+                // 设备未连接，需要先连接设备
+                console.log('设备未连接，跳转到蓝牙连接页面');
+                mobileAlert('请先连接设备，然后完成北斗卡认证').then(() => {
+                    window.location.href = 'bluetooth.html';
+                });
+            }
+        }
+
+        // 检查认证状态的辅助函数（与messages.html保持一致）
+        function checkAuthenticationStatus() {
+            const deviceInfo = localStorage.getItem('connectedDevice') ?
+                JSON.parse(localStorage.getItem('connectedDevice')) : null;
+
+            if (!deviceInfo) {
+                return {
+                    isConnected: false,
+                    isAuthenticated: false,
+                    status: 'no_device'
+                };
+            }
+
+            const isConnected = deviceInfo.isConnected === true;
+            const isAuthenticated = deviceInfo.isAuthenticated !== false &&
+                                  deviceInfo.authStatus !== 'unauthenticated';
+
+            return {
+                isConnected: isConnected,
+                isAuthenticated: isAuthenticated,
+                status: !isConnected ? 'disconnected' :
+                       !isAuthenticated ? 'unauthenticated' : 'authenticated',
+                deviceInfo: deviceInfo
+            };
+        }
+
+        // 测试用的辅助函数（开发调试用）
+        window.testIndexAuthStates = {
+            // 设置为未连接状态
+            setDisconnected: function() {
+                localStorage.removeItem('connectedDevice');
+                console.log('已设置为未连接状态，请刷新页面查看效果');
+                location.reload();
+            },
+
+            // 设置为已连接但未认证状态
+            setConnectedUnauthenticated: function() {
+                const deviceInfo = {
+                    isConnected: true,
+                    isAuthenticated: false,
+                    authStatus: 'unauthenticated',
+                    deviceName: '测试设备',
+                    messages: 0
+                };
+                localStorage.setItem('connectedDevice', JSON.stringify(deviceInfo));
+                console.log('已设置为已连接但未认证状态，请刷新页面查看效果');
+                location.reload();
+            },
+
+            // 设置为已连接且已认证状态
+            setConnectedAuthenticated: function() {
+                const deviceInfo = {
+                    isConnected: true,
+                    isAuthenticated: true,
+                    authStatus: 'authenticated',
+                    deviceName: '测试设备',
+                    messages: 1285
+                };
+                localStorage.setItem('connectedDevice', JSON.stringify(deviceInfo));
+                console.log('已设置为已连接且已认证状态，请刷新页面查看效果');
+                location.reload();
+            },
+
+            // 查看当前状态
+            checkStatus: function() {
+                const status = checkAuthenticationStatus();
+                console.log('当前认证状态:', status);
+                return status;
+            },
+
+            // 测试报平安认证对话框
+            testSafeDialog: function() {
+                showSafeAuthenticationRequiredDialog();
+            },
+
+            // 测试新建消息认证对话框
+            testNewMessageDialog: function() {
+                showNewMessageAuthenticationRequiredDialog();
+            }
+        };
+    </script>
+</body>
+</html>

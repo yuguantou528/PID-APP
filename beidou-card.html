@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>北斗卡管理 - 个人示位标APP</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="mobile-dialog.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f2f2f7;
+            color: #1c1c1e;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .ios-header {
+            background-color: rgba(255, 255, 255, 0.85);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+        }
+        .ios-card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        .info-item {
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+        .info-item:last-child {
+            border-bottom: none;
+        }
+        .bottom-nav {
+            background-color: rgba(255, 255, 255, 0.85);
+            -webkit-backdrop-filter: blur(10px);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 -1px 0 rgba(0, 0, 0, 0.1);
+        }
+        .progress-bar {
+            height: 6px;
+            background-color: #e5e7eb;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #60a5fa);
+            border-radius: 3px;
+        }
+        .package-card {
+            border: 2px solid transparent;
+            transition: all 0.2s ease;
+        }
+        .package-card.selected {
+            border-color: #3b82f6;
+        }
+    </style>
+</head>
+<body class="pb-20">
+    <!-- 状态栏 -->
+    <div class="ios-header fixed top-0 left-0 right-0 z-10 px-4 py-3 flex justify-between items-center">
+        <div class="flex items-center">
+            <a href="profile.html" class="text-blue-500 mr-2">
+                <i class="fas fa-chevron-left"></i>
+            </a>
+            <h1 class="text-xl font-semibold">北斗卡管理</h1>
+        </div>
+        <div></div>
+    </div>
+    
+    <!-- 主内容 -->
+    <div class="pt-16 px-4">
+        <!-- 北斗卡基本信息 -->
+        <div class="ios-card p-5 mb-6">
+            <div class="flex items-center mb-6">
+                <div class="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mr-4">
+                    <i class="fas fa-sim-card text-blue-500 text-2xl"></i>
+                </div>
+                <div>
+                    <h2 class="text-xl font-semibold">北斗卡</h2>
+                    <div class="flex items-center mt-1" id="authStatusContainer">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800" id="authStatusBadge">
+                            <span class="w-2 h-2 bg-green-500 rounded-full mr-1" id="authStatusDot"></span><span id="authStatusText">已认证</span>
+                        </span>
+                        <span class="text-gray-500 text-sm ml-2" id="authTimeText">认证时间: 2023-11-01</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 北斗卡详细信息 -->
+            <div class="bg-gray-50 rounded-lg overflow-hidden">
+                <div class="info-item p-3 flex justify-between items-center">
+                    <span class="text-gray-600">北斗卡号</span>
+                    <span class="font-medium">BD-20231120-0001</span>
+                </div>
+                <div class="info-item p-3 flex justify-between items-center">
+                    <span class="text-gray-600">实名认证</span>
+                    <span class="text-green-500">已认证</span>
+                </div>
+                <div class="info-item p-3 flex justify-between items-center">
+                    <span class="text-gray-600">认证用户</span>
+                    <span>张航</span>
+                </div>
+                <div class="info-item p-3 flex justify-between items-center">
+                    <span class="text-gray-600">套餐类型</span>
+                    <span>3年1500条消息</span>
+                </div>
+                <div class="p-3">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-gray-600">剩余消息</span>
+                        <span class="text-blue-500 font-medium" id="remainingMessages">1285条</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="messageProgress" style="width: 85%"></div>
+                    </div>
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>0</span>
+                        <span>已使用: 215条</span>
+                        <span>1500</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 消息使用情况 -->
+        <div class="ios-card p-5 mb-6">
+            <h3 class="text-lg font-semibold mb-3">消息使用情况</h3>
+            <div class="bg-gray-50 rounded-lg p-4">
+                <div class="flex justify-between mb-4">
+                    <div class="text-center">
+                        <div class="text-2xl font-semibold text-blue-500">215</div>
+                        <div class="text-xs text-gray-500">已使用</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-semibold text-blue-500">1285</div>
+                        <div class="text-xs text-gray-500">剩余</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-semibold text-blue-500">1500</div>
+                        <div class="text-xs text-gray-500">总条数</div>
+                    </div>
+                </div>
+                <div class="text-sm text-gray-500">
+                    <p>套餐有效期至: <span class="font-medium">2026年11月01日</span></p>
+                    <p class="mt-1">平均每月消耗: <span class="font-medium">21.5条</span></p>
+                </div>
+            </div>
+        </div>
+        
+
+    </div>
+    
+    <!-- 底部导航栏 -->
+    <div class="bottom-nav fixed bottom-0 left-0 right-0 flex justify-around items-center py-2 px-4">
+        <a href="index.html" class="flex flex-col items-center py-1 px-3 text-gray-500">
+            <i class="fas fa-home text-xl"></i>
+            <span class="text-xs mt-1">首页</span>
+        </a>
+        <a href="messages.html" class="flex flex-col items-center py-1 px-3 text-gray-500">
+            <i class="fas fa-comment-alt text-xl"></i>
+            <span class="text-xs mt-1">消息</span>
+        </a>
+        <a href="profile.html" class="flex flex-col items-center py-1 px-3 text-blue-500">
+            <i class="fas fa-user text-xl"></i>
+            <span class="text-xs mt-1">我的</span>
+        </a>
+    </div>
+
+    <script>
+        // 获取DOM元素
+        const remainingMessages = document.getElementById('remainingMessages');
+        const messageProgress = document.getElementById('messageProgress');
+        
+        // 页面加载时获取设备信息
+        document.addEventListener('DOMContentLoaded', function() {
+            const storedDeviceInfo = localStorage.getItem('connectedDevice');
+            
+            if (storedDeviceInfo) {
+                try {
+                    const deviceInfo = JSON.parse(storedDeviceInfo);
+                    
+                    // 检查认证状态
+                    const isAuthenticated = deviceInfo.isAuthenticated !== false && deviceInfo.authStatus !== 'unauthenticated';
+                    
+                    // 更新认证状态显示
+                    const authStatusBadge = document.getElementById('authStatusBadge');
+                    const authStatusDot = document.getElementById('authStatusDot');
+                    const authStatusText = document.getElementById('authStatusText');
+                    const authTimeText = document.getElementById('authTimeText');
+                    
+                    if (isAuthenticated) {
+                        // 已认证状态
+                        authStatusBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800';
+                        authStatusDot.className = 'w-2 h-2 bg-green-500 rounded-full mr-1';
+                        authStatusText.textContent = '已认证';
+                        authTimeText.textContent = '认证时间: ' + (new Date().toISOString().split('T')[0]);
+                        
+                        // 更新消息数量
+                        const messages = parseInt(deviceInfo.messages || deviceInfo.messageCount || '1285');
+                        remainingMessages.textContent = messages + '条';
+                        
+                        // 计算进度条
+                        const totalMessages = 1500;
+                        const progressPercentage = (messages / totalMessages) * 100;
+                        messageProgress.style.width = Math.min(progressPercentage, 100) + '%';
+                        
+                        // 更新已使用和剩余显示
+                        const usedMessages = totalMessages - messages;
+                        document.querySelector('.flex.justify-between.text-xs.text-gray-500.mt-1').innerHTML = `
+                            <span>0</span>
+                            <span>已使用: ${Math.max(usedMessages, 0)}条</span>
+                            <span>1500</span>
+                        `;
+                    } else {
+                        // 未认证状态
+                        authStatusBadge.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-800';
+                        authStatusDot.className = 'w-2 h-2 bg-orange-500 rounded-full mr-1';
+                        authStatusText.textContent = '未认证';
+                        authTimeText.innerHTML = '<a href="setup.html" class="text-blue-500 hover:underline">点击重新认证</a>';
+                        
+                        // 未认证状态下显示空消息
+                        remainingMessages.textContent = '0条';
+                        messageProgress.style.width = '0%';
+                        
+                        // 更新已使用和剩余显示
+                        document.querySelector('.flex.justify-between.text-xs.text-gray-500.mt-1').innerHTML = `
+                            <span>0</span>
+                            <span>已使用: 0条</span>
+                            <span>1500</span>
+                        `;
+                    }
+                } catch (e) {
+                    console.error('解析设备信息失败:', e);
+                }
+            }
+        });
+    </script>
+</body>
+</html> 
